@@ -344,6 +344,7 @@
       .then(data => {
         if (!data.success) return;
         const h = data.hearing;
+        isDietImage = h._lp_type === 'diet_image';
         document.getElementById('dispShopName').textContent = h.shop_name || '—';
         document.getElementById('dispPhone').textContent = h.phone || '—';
         document.getElementById('dispBooking').textContent = h.booking_url || '—（未設定）';
@@ -352,6 +353,8 @@
         // 施術内容URLのヒントをLP URLで補完
       })
       .catch(() => {});
+
+    let isDietImage = false;  // 画像LP版（整体ダイエット）は専用の設定処理へ送る
 
     async function handleSubmit() {
       const btn = document.getElementById('submitBtn');
@@ -369,7 +372,7 @@
       btn.innerHTML = '<span class="spinner"></span>設置中（シナリオ自動生成も行います）...';
 
       try {
-        const res = await fetch(`/${slug}/line-setup`, {
+        const res = await fetch(isDietImage ? `/${slug}/diet-line-setup` : `/${slug}/line-setup`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ line_token: lineToken, channel_secret: lineChannelSecret, channel_id: lineChannelId }),
@@ -378,7 +381,9 @@
         if (!data.success) throw new Error(data.detail || '設置に失敗しました');
 
         document.getElementById('formArea').style.display = 'none';
-        document.getElementById('richMenuIdDisp').textContent = `richMenuId: ${data.rich_menu_id}`;
+        document.getElementById('richMenuIdDisp').textContent = isDietImage
+          ? `LINEの友だち追加URL: ${data.line_add_url}（LPのボタンにも反映済み）`
+          : `richMenuId: ${data.rich_menu_id}`;
         document.getElementById('resultArea').classList.add('show');
 
         // QRコード表示

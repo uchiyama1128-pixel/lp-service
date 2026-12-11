@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>整体ダイエットLP ヒアリングシート</title>
+<style>
+  :root {
+    --primary: #06A84A;
+    --accent:  #E04B4B;
+    --bg:      #f5f7fa;
+    --card:    #ffffff;
+    --text:    #333;
+    --muted:   #777;
+    --border:  #dde3ec;
+    --warn-bg: #fff6e5;
+    --warn:    #a35b00;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+  .header { background: var(--primary); color: #fff; padding: 18px 16px; }
+  .header h1 { font-size: 18px; font-weight: 700; max-width: 680px; margin: 0 auto; }
+  .header p { font-size: 13px; opacity: .9; margin: 4px auto 0; max-width: 680px; }
+  .main { max-width: 680px; margin: 0 auto; padding: 24px 16px 80px; }
+  h2 { font-size: 18px; margin: 28px 0 10px; }
+  h2:first-child { margin-top: 0; }
+  .card { background: var(--card); border-radius: 10px; border: 1px solid var(--border); padding: 20px; margin-bottom: 14px; }
+  .field { margin-bottom: 18px; }
+  .field:last-child { margin-bottom: 0; }
+  label.title { display: block; font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+  .req { color: var(--accent); margin-left: 4px; font-size: 12px; }
+  .opt { color: var(--muted); margin-left: 4px; font-size: 12px; font-weight: 400; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  input[type=text], input[type=url], input[type=number], textarea {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 15px; font-family: inherit; background: #fafbfc;
+  }
+  input:focus, textarea:focus { outline: none; border-color: var(--primary); }
+  textarea { resize: vertical; min-height: 60px; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  .choices { display: flex; flex-direction: column; gap: 8px; }
+  .choice { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; font-size: 14px; }
+  .choice input { margin-top: 4px; }
+  .choice:has(input:checked) { border-color: var(--primary); background: #f0fbf4; }
+  .swatches { display: flex; gap: 10px; }
+  .swatch { flex: 1; text-align: center; }
+  .swatch .chip { height: 40px; border-radius: 6px; margin-bottom: 4px; }
+  .notice { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 12px 14px; font-size: 13px; margin-top: 10px; }
+  .notice ul { margin: 6px 0 0 18px; }
+  .hidden { display: none; }
+  .preview { margin-top: 10px; max-width: 220px; border-radius: 8px; display: none; }
+  .submit { width: 100%; padding: 16px; font-size: 16px; font-weight: 700; color: #fff; background: var(--primary); border: 0; border-radius: 10px; cursor: pointer; margin-top: 20px; }
+  .submit:disabled { opacity: .5; cursor: default; }
+  .error { color: var(--accent); font-size: 13px; margin-top: 6px; }
+  .result { display: none; }
+  .result a { word-break: break-all; }
+  .counter { font-size: 11px; color: var(--muted); text-align: right; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>整体ダイエットLP ヒアリングシート</h1>
+  <p>入力内容がLPの院長紹介・院長メッセージ・アクセス欄と、LINEのメッセージに入ります。所要時間は5分ほどです。</p>
+</div>
+
+<div class="main">
+<form id="f" novalidate>
+
+  <h2>1. 院の情報</h2>
+  <div class="card">
+    <div class="field">
+      <label class="title" for="shop_name">院名<span class="req">必須</span></label>
+      <input type="text" id="shop_name" name="shop_name" maxlength="12" required placeholder="例：ひだまり整体院">
+      <p class="hint">12文字まで。LPの見出しに入るため、長い場合は短い呼び名でお願いします。</p>
+    </div>
+    <div class="field">
+      <label class="title" for="url_slug">LPのURLに使う英字<span class="req">必須</span></label>
+      <input type="text" id="url_slug" name="url_slug" maxlength="30" required pattern="[a-z0-9-]+" placeholder="例：hidamari">
+      <p class="hint">半角の小文字英数字とハイフンのみ。https://visionroom.jp/lp/diet-（ここ）/ になります。</p>
+    </div>
+    <div class="field">
+      <label class="title" for="address">住所<span class="req">必須</span></label>
+      <input type="text" id="address" name="address" maxlength="40" required placeholder="例：愛知県名古屋市中区栄1-2-3 〇〇ビル2F">
+      <p class="hint">地図の表示にも使います。</p>
+    </div>
+    <div class="row field">
+      <div>
+        <label class="title" for="station">最寄り駅<span class="req">必須</span></label>
+        <input type="text" id="station" name="station" maxlength="10" required placeholder="例：栄駅">
+      </div>
+      <div>
+        <label class="title" for="walk_min">駅から徒歩（分）<span class="req">必須</span></label>
+        <input type="number" id="walk_min" name="walk_min" min="1" max="60" required placeholder="5">
+      </div>
+    </div>
+    <div class="field">
+      <label class="title" for="hours">営業時間<span class="req">必須</span></label>
+      <input type="text" id="hours" name="hours" maxlength="20" required placeholder="例：9:00〜20:00">
+    </div>
+    <div class="field">
+      <label class="title" for="holidays">定休日<span class="req">必須</span></label>
+      <input type="text" id="holidays" name="holidays" maxlength="16" required placeholder="例：日曜・祝日">
+    </div>
+    <div class="field">
+      <label class="title" for="parking">駐車場<span class="req">必須</span></label>
+      <input type="text" id="parking" name="parking" maxlength="16" required placeholder="例：あり（3台）／なし（近隣にコインパーキングあり）">
+    </div>
+  </div>
+
+  <h2>2. 院長の情報</h2>
+  <div class="card">
+    <div class="field">
+      <label class="title" for="owner_name">院長のお名前<span class="req">必須</span></label>
+      <input type="text" id="owner_name" name="owner_name" maxlength="8" required placeholder="例：佐藤 健一">
+    </div>
+    <div class="field">
+      <label class="title">院長の性別<span class="req">必須</span></label>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="owner_gender" value="male"> <span>男性</span></label>
+        <label class="choice"><input type="radio" name="owner_gender" value="female"> <span>女性</span></label>
+      </div>
+      <p class="hint">LINEで送る体験談動画のナレーションを、院長と同じ性別の声にそろえるために使います。</p>
+    </div>
+    <div class="field">
+      <label class="title" for="license">資格<span class="req">必須</span></label>
+      <input type="text" id="license" name="license" maxlength="12" required placeholder="例：柔道整復師">
+      <p class="hint">LPに載せるのは1つだけです（12文字まで）。複数ある場合は一番伝えたいものを。</p>
+    </div>
+    <div class="field">
+      <label class="title" for="years">整体師歴（年）<span class="req">必須</span></label>
+      <input type="number" id="years" name="years" min="1" max="60" required placeholder="15">
+      <p class="hint">院長紹介と、院長メッセージの「腰痛や肩こりの施術を○年続けてきた」に入ります。</p>
+    </div>
+    <div class="field">
+      <label class="title" for="owner_photo">院長の写真<span class="req">必須</span></label>
+      <input type="file" id="owner_photo" name="owner_photo" accept="image/jpeg,image/png,image/webp" required>
+      <p class="hint">胸から上・正面向き・笑顔・明るい背景の写真がきれいに収まります。施術着だとなお良いです。スマホで撮った写真で大丈夫です。</p>
+      <img id="owner_preview" class="preview" alt="">
+    </div>
+  </div>
+
+  <h2>3. LINE公式アカウント</h2>
+  <div class="card">
+    <div class="field">
+      <label class="title">どのアカウントで使いますか？<span class="req">必須</span></label>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="line_account" value="existing" required> <span>今使っているLINE公式アカウントで使う</span></label>
+        <label class="choice"><input type="radio" name="line_account" value="new"> <span>ダイエット用に新しいアカウントを作る</span></label>
+      </div>
+    </div>
+
+    <div id="existing_block" class="hidden">
+      <div class="field">
+        <label class="title">そのアカウントで、今つないでいるツールはありますか？<span class="req">必須</span></label>
+        <div class="choices">
+          <label class="choice"><input type="radio" name="ext_tool" value="none"> <span>何もつないでいない（LINE公式アカウントの管理画面だけ）</span></label>
+          <label class="choice"><input type="radio" name="ext_tool" value="lstep"> <span>Lステップ</span></label>
+          <label class="choice"><input type="radio" name="ext_tool" value="lmessage"> <span>Lメッセージ（エルメ）</span></label>
+          <label class="choice"><input type="radio" name="ext_tool" value="utage"> <span>UTAGE</span></label>
+          <label class="choice"><input type="radio" name="ext_tool" value="other"> <span>その他・わからない</span></label>
+        </div>
+        <input type="text" id="ext_tool_other" name="ext_tool_other" class="hidden" maxlength="30" placeholder="ツール名（わからなければ「不明」）" style="margin-top:8px">
+      </div>
+
+      <div id="ext_block" class="hidden field">
+        <div class="notice">
+          今つないでいるツールとは同時に使えません（LINEの仕様で、1つのアカウントにつなげるツールは1つだけのため）。こちらに切り替えると、そのツールの次の機能が止まります。
+          <ul>
+            <li>タグ・友だち情報の管理</li>
+            <li>自動応答・ステップ配信・リッチメニューの切り替え</li>
+            <li>流入経路の計測</li>
+          </ul>
+          友だちリストそのものは消えません。
+        </div>
+        <label class="title" style="margin-top:14px">どちらにしますか？<span class="req">必須</span></label>
+        <div class="choices">
+          <label class="choice"><input type="radio" name="ext_decision" value="detach"> <span>今のツールとの連携を外して、このアカウントで使う</span></label>
+          <label class="choice"><input type="radio" name="ext_decision" value="new"> <span>今のツールは外せないので、ダイエット用に新しいアカウントを作る</span></label>
+        </div>
+      </div>
+    </div>
+
+    <div id="new_block" class="hidden">
+      <div class="notice" style="background:#f0fbf4;color:#16643a">
+        新しいアカウントの作り方と、こちらへのつなぎ方は、LP完成後の「LINE設定」画面でご案内します。今のアカウントの友だちには、今のツールから「ダイエット専用LINEはこちら」とご案内いただく形をおすすめしています。
+      </div>
+    </div>
+
+    <div class="field" style="margin-top:18px">
+      <label class="title" for="reserve_url">1,980円コースの予約ページURL<span class="opt">任意</span></label>
+      <input type="url" id="reserve_url" name="reserve_url" placeholder="例：https://beauty.hotpepper.jp/... や 予約システムのURL">
+      <p class="hint">LINEで「ご予約はこちら」として送るURLです。まだ決まっていなければ空欄で大丈夫です。</p>
+    </div>
+  </div>
+
+  <p id="err" class="error"></p>
+  <button type="submit" class="submit" id="submit">この内容でLPを作成する</button>
+</form>
+
+<div id="result" class="result card">
+  <h2 style="margin-top:0">LPができました</h2>
+  <p>確認用URL：<a id="lp_url" href="#" target="_blank" rel="noopener"></a></p>
+  <p class="hint">院長写真や文字の収まりを確認してください。直したい箇所があれば担当までご連絡ください。</p>
+  <p style="margin-top:12px"><a id="line_url" href="#">次へ：LINEの設定</a></p>
+</div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const form = $('f');
+
+function radio(name) {
+  const el = form.querySelector(`input[name="${name}"]:checked`);
+  return el ? el.value : '';
+}
+
+function syncLine() {
+  const acc = radio('line_account');
+  const tool = radio('ext_tool');
+  $('existing_block').classList.toggle('hidden', acc !== 'existing');
+  $('ext_tool_other').classList.toggle('hidden', !(acc === 'existing' && tool === 'other'));
+  const hasTool = acc === 'existing' && tool && tool !== 'none';
+  $('ext_block').classList.toggle('hidden', !hasTool);
+  const goesNew = acc === 'new' || (hasTool && radio('ext_decision') === 'new');
+  $('new_block').classList.toggle('hidden', !goesNew);
+}
+form.addEventListener('change', syncLine);
+
+$('owner_photo').addEventListener('change', (e) => {
+  const f = e.target.files[0];
+  const img = $('owner_preview');
+  if (!f) { img.style.display = 'none'; return; }
+  img.src = URL.createObjectURL(f);
+  img.style.display = 'block';
+});
+
+function validate() {
+  const errs = [];
+  for (const el of form.querySelectorAll('input[required]')) {
+    if (el.type === 'radio') continue;
+    if (el.type === 'file' ? !el.files.length : !el.value.trim()) {
+      errs.push(form.querySelector(`label[for="${el.id}"]`)?.childNodes[0].textContent.trim() || el.name);
+    }
+  }
+  if (form.url_slug.value && !/^[a-z0-9-]+$/.test(form.url_slug.value)) errs.push('URLの英字（小文字英数字とハイフンのみ）');
+  if (!radio('owner_gender')) errs.push('院長の性別');
+  const acc = radio('line_account');
+  if (!acc) errs.push('LINEアカウント');
+  if (acc === 'existing') {
+    const tool = radio('ext_tool');
+    if (!tool) errs.push('今つないでいるツール');
+    else if (tool !== 'none' && !radio('ext_decision')) errs.push('連携を外すか、新しいアカウントを作るか');
+  }
+  return errs;
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const errs = validate();
+  $('err').textContent = errs.length ? '未入力の項目があります：' + errs.join('、') : '';
+  if (errs.length) return;
+
+  const acc = radio('line_account');
+  const tool = radio('ext_tool');
+  const useNew = acc === 'new' || (acc === 'existing' && tool !== 'none' && radio('ext_decision') === 'new');
+  const hearing = {
+    shop_name: form.shop_name.value.trim(),
+    url_slug: form.url_slug.value.trim(),
+    address: form.address.value.trim(),
+    station: form.station.value.trim(),
+    walk_min: Number(form.walk_min.value),
+    hours: form.hours.value.trim(),
+    holidays: form.holidays.value.trim(),
+    parking: form.parking.value.trim(),
+    owner_name: form.owner_name.value.trim(),
+    owner_gender: radio('owner_gender'),
+    license: form.license.value.trim(),
+    years: Number(form.years.value),
+    line_account: useNew ? 'new' : 'existing',
+    ext_tool: acc === 'existing' ? tool : '',
+    ext_tool_other: tool === 'other' ? form.ext_tool_other.value.trim() : '',
+    ext_decision: acc === 'existing' && tool !== 'none' ? radio('ext_decision') : '',
+    reserve_url: form.reserve_url.value.trim(),
+    theme: 'pink',
+  };
+  const fd = new FormData();
+  fd.append('hearing', JSON.stringify(hearing));
+  fd.append('owner_photo', form.owner_photo.files[0]);
+
+  const btn = $('submit');
+  btn.disabled = true; btn.textContent = 'LPを作成しています（1分ほどかかります）…';
+  try {
+    const res = await fetch('/diet/image-generate', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || '作成に失敗しました');
+    form.style.display = 'none';
+    $('lp_url').href = $('lp_url').textContent = data.public_url;
+    $('line_url').href = data.line_setup_url;
+    $('result').style.display = 'block';
+    window.scrollTo(0, 0);
+  } catch (err) {
+    $('err').textContent = String(err.message || err).split('\n')[0];
+    btn.disabled = false; btn.textContent = 'この内容でLPを作成する';
+  }
+});
+</script>
+</body>
+</html>

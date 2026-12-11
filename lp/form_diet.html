@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ダイエット特化LP ヒアリングシート</title>
+<style>
+  :root {
+    --primary: #E8792C;
+    --accent:  #E04B4B;
+    --bg:      #f5f7fa;
+    --card:    #ffffff;
+    --text:    #333;
+    --muted:   #888;
+    --border:  #dde3ec;
+    --radius:  10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Hiragino Sans", "Noto Sans JP", sans-serif; background: var(--bg); color: var(--text); }
+
+  .header { background: var(--primary); color: #fff; padding: 18px 24px; }
+  .header h1 { font-size: 18px; font-weight: 700; }
+  .header p  { font-size: 12px; opacity: .8; margin-top: 4px; }
+
+  .progress-wrap { background: #fff; border-bottom: 1px solid var(--border); padding: 16px 24px; }
+  .progress-labels { display: flex; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 4px; }
+  .progress-labels span { font-size: 11px; color: var(--muted); }
+  .progress-labels span.active { color: var(--primary); font-weight: 700; }
+  .progress-bar { height: 6px; background: #e0e6f0; border-radius: 99px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: var(--primary); border-radius: 99px; transition: width .3s; }
+
+  .main { max-width: 680px; margin: 0 auto; padding: 32px 16px 80px; }
+
+  .step { display: none; }
+  .step.active { display: block; }
+
+  .step-header { margin-bottom: 24px; }
+  .step-header .step-num { font-size: 12px; color: var(--primary); font-weight: 700; letter-spacing: .1em; }
+  .step-header h2 { font-size: 22px; font-weight: 900; margin-top: 4px; }
+  .step-header p  { font-size: 14px; color: var(--muted); margin-top: 6px; }
+
+  .card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 24px; margin-bottom: 16px; }
+
+  label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  label .req { color: var(--accent); margin-left: 4px; }
+  label .hint { font-weight: 400; color: var(--muted); font-size: 12px; margin-left: 6px; }
+  input[type=text], input[type=url], input[type=tel], input[type=number], textarea, select {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 14px; font-family: inherit; background: #fafbfc;
+  }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--primary); }
+  textarea { resize: vertical; min-height: 70px; }
+  .field { margin-bottom: 18px; }
+  .field:last-child { margin-bottom: 0; }
+  .hint-text { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .repeat-item { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 10px; }
+  .repeat-item input { flex: 1; }
+  .btn-remove { background: none; border: 1px solid #ddd; border-radius: 6px; padding: 8px 10px; cursor: pointer; color: #aaa; font-size: 14px; flex-shrink: 0; }
+  .btn-remove:hover { border-color: #e55; color: #e55; }
+  .btn-add { background: none; border: 1px dashed var(--primary); color: var(--primary); border-radius: 6px; padding: 8px 14px; cursor: pointer; font-size: 13px; margin-top: 4px; width: 100%; }
+  .btn-add:hover { background: #fff3ea; }
+
+  /* トンマナ選択 */
+  .theme-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 14px; }
+  .theme-option { border: 2px solid var(--border); border-radius: 10px; padding: 8px; cursor: pointer; text-align: center; }
+  .theme-option:hover { border-color: #ccb; }
+  .theme-option.selected { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(232,121,44,.2); }
+  .theme-preview-img { width: 100%; aspect-ratio: 4/5; object-fit: cover; border-radius: 6px; margin-bottom: 8px; background: #f0f0f0; }
+  .theme-option .name { font-size: 12px; font-weight: 700; }
+  .theme-option .desc { font-size: 10px; color: var(--muted); }
+  .theme-note { font-size: 12px; color: var(--muted); margin-top: 10px; }
+
+  /* Before/After症例カード */
+  .ba-case { border: 1px solid var(--border); border-radius: 10px; padding: 18px; margin-bottom: 14px; background: #fcfcfd; }
+  .ba-case-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .ba-case-head .ba-case-title { font-size: 13px; font-weight: 700; color: var(--primary); }
+  .ba-photo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .ba-photo-drop { border: 2px dashed var(--border); border-radius: 8px; padding: 14px; text-align: center; cursor: pointer; position: relative; background: #fff; }
+  .ba-photo-drop input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .ba-photo-drop .label { font-size: 11px; color: var(--muted); }
+  .ba-photo-preview { width: 100%; height: 90px; object-fit: cover; border-radius: 6px; display: none; margin-bottom: 4px; }
+  .ba-row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .ba-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  @media(max-width:500px) { .ba-row3 { grid-template-columns: 1fr 1fr; } }
+  .ba-mini-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; display:block; }
+
+  .photo-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  @media(max-width:500px) { .photo-grid { grid-template-columns: 1fr; } }
+  .photo-item label { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .photo-drop { border: 2px dashed var(--border); border-radius: 8px; padding: 20px; text-align: center; cursor: pointer; position: relative; background: #fafbfc; }
+  .photo-drop input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .photo-drop .icon { font-size: 24px; margin-bottom: 6px; }
+  .photo-drop .label { font-size: 12px; color: var(--muted); }
+  .photo-drop .req-badge { font-size: 10px; background: var(--accent); color: #fff; padding: 1px 6px; border-radius: 99px; }
+  .photo-preview { width: 100%; height: 100px; object-fit: cover; border-radius: 6px; display: none; }
+
+  .notice { background: #fff8f0; border: 1px solid #ffd4a3; border-radius: 8px; padding: 14px 16px; font-size: 13px; line-height: 1.7; margin-bottom: 16px; }
+  .notice strong { color: var(--accent); }
+
+  .radio-group { display: flex; gap: 16px; flex-wrap: wrap; }
+  .radio-group label { display: flex; align-items: center; gap: 6px; font-weight: 400; cursor: pointer; }
+
+  .nav-buttons { display: flex; gap: 12px; margin-top: 32px; }
+  .btn-back { flex: 1; padding: 14px; border: 1px solid var(--border); background: #fff; border-radius: 8px; font-size: 15px; cursor: pointer; color: var(--text); }
+  .btn-next { flex: 2; padding: 14px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .btn-submit { flex: 2; padding: 14px; background: var(--accent); color: #fff; border: none; border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer; }
+
+  #done { display: none; text-align: center; padding: 60px 20px; }
+  #done .check { font-size: 64px; margin-bottom: 20px; }
+  #done h2 { font-size: 24px; font-weight: 900; margin-bottom: 12px; }
+  #done p { font-size: 15px; color: var(--muted); margin-bottom: 24px; }
+  .btn-download { display: inline-block; padding: 16px 32px; background: var(--primary); color: #fff; border-radius: 8px; font-size: 16px; font-weight: 700; text-decoration: none; }
+
+  #loading { display: none; text-align: center; padding: 60px 20px; }
+  .spinner { width: 48px; height: 48px; border: 4px solid #e0e6f0; border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 20px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>ダイエット特化LP ヒアリングシート</h1>
+  <p>所要時間の目安：約20〜25分</p>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-labels">
+    <span id="pl1" class="active">STEP1 基本情報</span>
+    <span id="pl2">STEP2 強み・院長</span>
+    <span id="pl3">STEP3 実績（BA）</span>
+    <span id="pl4">STEP4 声・FAQ</span>
+    <span id="pl5">STEP5 ヒーロー画像</span>
+    <span id="pl6">STEP6 写真</span>
+  </div>
+  <div class="progress-bar"><div class="progress-bar-fill" id="progress-fill" style="width:20%"></div></div>
+</div>
+
+<div class="main">
+
+  <!-- ===== STEP 1 ===== -->
+  <div class="step active" id="step1">
+    <div class="step-header">
+      <div class="step-num">STEP 1 / 6</div>
+      <h2>基本情報</h2>
+      <p>このLPのゴールは「LINE登録」です。来院の有料体験オファーは行いません。</p>
+    </div>
+
+    <div class="card">
+      <div class="field">
+        <label>院名・店名<span class="req">*</span></label>
+        <input type="text" id="shop_name" placeholder="例：からだ整体院">
+      </div>
+      <div class="field">
+        <label>URL用スラッグ<span class="req">*</span><span class="hint">英数字・ハイフンのみ</span></label>
+        <input type="text" id="url_slug" placeholder="例：karada-diet" pattern="[a-z0-9\-]+" oninput="this.value=this.value.toLowerCase().replace(/[^a-z0-9\-]/g,'')">
+        <div class="hint-text" id="url-preview"></div>
+      </div>
+      <div class="field">
+        <label>業種<span class="req">*</span><span class="hint">母体の業態</span></label>
+        <select id="shop_type">
+          <option value="">選択してください</option>
+          <option value="整体院">整体院</option>
+          <option value="鍼灸院">鍼灸院</option>
+          <option value="整骨院">整骨院</option>
+          <option value="エステサロン">エステサロン</option>
+          <option value="その他">その他</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>エリア<span class="req">*</span></label>
+        <input type="text" id="location" placeholder="例：大阪市北区">
+      </div>
+      <div class="field">
+        <label>営業時間</label>
+        <input type="text" id="open_hours" placeholder="例：10:00〜20:00（最終受付 19:30）">
+      </div>
+      <div class="field">
+        <label>定休日</label>
+        <input type="text" id="regular_holiday" placeholder="例：火曜日・第3水曜日">
+      </div>
+      <div class="field">
+        <label>電話番号</label>
+        <input type="tel" id="phone" placeholder="例：06-1234-5678">
+      </div>
+      <div class="field">
+        <label>LINE公式アカウントURL<span class="req">*</span></label>
+        <input type="url" id="line_url" placeholder="例：https://lin.ee/xxxxxxx">
+      </div>
+      <div class="field">
+        <label>無料相談の予約先URL<span class="hint">任意。無ければ空欄でOK</span></label>
+        <input type="url" id="consultation_url" placeholder="例：https://coubic.com/...">
+      </div>
+      <div class="field">
+        <label>住所<span class="req">*</span><span class="hint">Googleマップへの表示に使います</span></label>
+        <input type="text" id="address" placeholder="例：大阪府大阪市北区梅田1-1-1 ○○ビル2F">
+      </div>
+      <div class="field">
+        <label>無料ダイエット講座のオファー名<span class="req">*</span><span class="hint">LINE登録の特典として提示する講座名</span></label>
+        <input type="text" id="diet_course_name" placeholder="例：1週間で1kg痩せる7ステップ" value="1週間で1kg痩せる7ステップ">
+      </div>
+      <div class="field">
+        <label>実績バッジ<span class="hint">最大2つ。ヒーロー画像に使用。実データが無ければ空欄でOK（架空の数値は入力しないでください）</span></label>
+        <div id="achievements-list">
+          <div class="repeat-item"><input type="text" placeholder="例：ダイエット成功者2,000人超"><button class="btn-remove" onclick="removeItem(this)">✕</button></div>
+        </div>
+        <button class="btn-add" onclick="addItem('achievements-list', '実績を追加', 2)">＋ 実績を追加</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <label>トンマナ（配色・雰囲気）を選んでください<span class="req">*</span></label>
+      <div class="theme-grid" id="theme-grid">
+        <div class="theme-option selected" data-value="orange">
+          <img class="theme-preview-img" src="/lp-assets/diet/theme_previews/orange.jpg" alt="誠実オレンジ">
+          <div class="name">誠実オレンジ</div>
+          <div class="desc">信頼感・王道</div>
+        </div>
+        <div class="theme-option" data-value="pink">
+          <img class="theme-preview-img" src="/lp-assets/diet/theme_previews/pink.jpg" alt="ポップピンク">
+          <div class="name">ポップピンク</div>
+          <div class="desc">女性向け・華やか</div>
+        </div>
+        <div class="theme-option" data-value="gold">
+          <img class="theme-preview-img" src="/lp-assets/diet/theme_previews/gold.jpg" alt="上品ゴールド">
+          <div class="name">上品ゴールド</div>
+          <div class="desc">実績・権威感</div>
+        </div>
+        <div class="theme-option" data-value="blue">
+          <img class="theme-preview-img" src="/lp-assets/diet/theme_previews/blue.jpg" alt="クリーンブルー">
+          <div class="name">クリーンブルー</div>
+          <div class="desc">清潔感・医療的信頼</div>
+        </div>
+        <div class="theme-option" data-value="mono">
+          <img class="theme-preview-img" src="/lp-assets/diet/theme_previews/mono.jpg" alt="モノトーン×ゴールド">
+          <div class="name">モノトーン×ゴールド</div>
+          <div class="desc">高級・都会的</div>
+        </div>
+        <div class="theme-option" data-value="yellow">
+          <img class="theme-preview-img" src="/lp-assets/diet/theme_previews/yellow.jpg" alt="ビタミンイエロー">
+          <div class="name">ビタミンイエロー</div>
+          <div class="desc">元気・若々しさ</div>
+        </div>
+      </div>
+      <div class="theme-note">プレビューはサンプルデータでの生成例です。実際はこの雰囲気で院ごとの内容に差し替わります。選んだトンマナはヒーロー画像生成プロンプトの色・雰囲気指定に自動で反映されます。</div>
+      <input type="hidden" id="theme" value="orange">
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn-next" onclick="goNext(1)">次へ →</button>
+    </div>
+  </div>
+
+  <!-- ===== STEP 2 ===== -->
+  <div class="step" id="step2">
+    <div class="step-header">
+      <div class="step-num">STEP 2 / 6</div>
+      <h2>強み・院長プロフィール</h2>
+      <p>他院と被らないための最重要項目です。実在の情報を具体的に入力してください。</p>
+    </div>
+
+    <div class="card">
+      <label>他院と比べた強み・こだわり<span class="req">*</span><span class="hint">最大5つ</span></label>
+      <span class="example-toggle" onclick="toggleExample('ex-strengths')" style="font-size:12px;color:var(--primary);cursor:pointer;display:inline-block;margin-top:4px;">▶ 入力例を見る</span>
+      <div class="example-list" id="ex-strengths" style="display:none;background:#fff3ea;border-radius:6px;padding:10px 14px;margin-top:6px;font-size:13px;line-height:2;">
+        ・肥満遺伝子検査を実施し、太る原因を個別に分析<br>
+        ・管理栄養士監修の食事アドバイス<br>
+        ・国家資格保持者（柔道整復師）が施術<br>
+        ・完全個室・完全予約制<br>
+        ・開院◯年、ダイエット成功者◯◯人以上
+      </div>
+      <div id="strengths-list" style="margin-top:10px;">
+        <div class="repeat-item"><input type="text" placeholder="強み1"><button class="btn-remove" onclick="removeItem(this)">✕</button></div>
+        <div class="repeat-item"><input type="text" placeholder="強み2"><button class="btn-remove" onclick="removeItem(this)">✕</button></div>
+        <div class="repeat-item"><input type="text" placeholder="強み3"><button class="btn-remove" onclick="removeItem(this)">✕</button></div>
+      </div>
+      <button class="btn-add" onclick="addItem('strengths-list', '強みを追加', 5)">＋ 強みを追加</button>
+    </div>
+
+    <div class="card">
+      <div class="field">
+        <label>院長・オーナーのお名前<span class="req">*</span></label>
+        <input type="text" id="owner_name" placeholder="例：田中 太郎">
+      </div>
+      <div class="field">
+        <label>性別<span class="req">*</span><span class="hint">ヒーロー画像等のイラストキャラクターを実際の院長の性別に合わせるために使用</span></label>
+        <div class="radio-group">
+          <label><input type="radio" name="owner_gender" value="男性" checked> 男性</label>
+          <label><input type="radio" name="owner_gender" value="女性"> 女性</label>
+        </div>
+      </div>
+      <div class="field">
+        <label>年齢<span class="hint">任意</span></label>
+        <input type="text" id="owner_age" placeholder="例：38歳">
+      </div>
+      <div class="field">
+        <label>家族構成<span class="hint">任意。差別化になります</span></label>
+        <input type="text" id="owner_family" placeholder="例：妻と子ども2人の4人家族">
+      </div>
+      <div class="field">
+        <label>キャリア年数<span class="hint">任意</span></label>
+        <input type="text" id="owner_years" placeholder="例：15年">
+      </div>
+      <div class="field">
+        <label>資格・経歴<span class="hint">1行に1つ、複数入力可</span></label>
+        <textarea id="owner_qualifications" rows="4" placeholder="例：&#10;柔道整復師（国家資格）&#10;ダイエットトレーナー資格&#10;ファスティングマイスター資格"></textarea>
+      </div>
+      <div class="field">
+        <label>院長からのメッセージ</label>
+        <div class="hint-text" style="margin-bottom:6px;">入力が難しい場合はAIで自動作成できます</div>
+        <div class="radio-group" style="margin-bottom:10px;">
+          <label><input type="radio" name="owner_msg_type" value="input" checked onchange="toggleOwnerMsg(this)"> 自分で入力する</label>
+          <label><input type="radio" name="owner_msg_type" value="ai" onchange="toggleOwnerMsg(this)"> AIで作成する</label>
+        </div>
+        <textarea id="owner_message" rows="4" placeholder="無理な運動や食事制限をしなくても、健康的に痩せられます。（100〜200文字程度）"></textarea>
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn-back" onclick="goBack(2)">← 戻る</button>
+      <button class="btn-next" onclick="goNext(2)">次へ →</button>
+    </div>
+  </div>
+
+  <!-- ===== STEP 3 ===== -->
+  <div class="step" id="step3">
+    <div class="step-header">
+      <div class="step-num">STEP 3 / 6</div>
+      <h2>お客様の変化（Before/After）</h2>
+      <p>実際の症例のみ入力してください。写真・数値が無い症例は空欄のままでOKです（架空のデータは入力しないでください）。</p>
+    </div>
+
+    <div id="ba-case-list"></div>
+    <button class="btn-add" onclick="addBaCase()">＋ 症例を追加（最大6件）</button>
+
+    <div class="nav-buttons">
+      <button class="btn-back" onclick="goBack(3)">← 戻る</button>
+      <button class="btn-next" onclick="goNext(3)">次へ →</button>
+    </div>
+  </div>
+
+  <!-- ===== STEP 4 ===== -->
+  <div class="step" id="step4">
+    <div class="step-header">
+      <div class="step-num">STEP 4 / 6</div>
+      <h2>お客様の声・FAQ</h2>
+    </div>
+
+    <div class="card">
+      <label>お客様の声</label>
+      <div class="radio-group" style="margin-bottom:16px;">
+        <label><input type="radio" name="voice_type" value="input" checked onchange="toggleVoice(this)"> 入力する（最大3件）</label>
+        <label><input type="radio" name="voice_type" value="ai" onchange="toggleVoice(this)"> AIで作成する</label>
+      </div>
+      <div id="voice-input">
+        <div class="voice-item" style="border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:10px;">
+          <div style="display:grid;grid-template-columns:140px 1fr;gap:10px;">
+            <input type="text" placeholder="属性（例：40代・女性）">
+            <textarea rows="3" placeholder="お客様のコメントをそのまま入力してください"></textarea>
+          </div>
+        </div>
+        <button class="btn-add" onclick="addVoice()">＋ 追加（最大3件）</button>
+      </div>
+      <div id="voice-ai" style="display:none;">
+        <div class="hint-text">ヒアリング内容をもとに自然な口語体で作成します。</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <label>よくある質問<span class="hint">LPに掲載するQにチェックして回答を入力してください</span></label>
+      <div id="faq-list"></div>
+      <div class="field" style="margin-top:16px;">
+        <label>独自のQ&Aを追加する<span class="hint">任意</span></label>
+        <div id="custom-faq-list"></div>
+        <button class="btn-add" onclick="addCustomFaq()">＋ Q&Aを追加</button>
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn-back" onclick="goBack(4)">← 戻る</button>
+      <button class="btn-next" onclick="goNext(4)">次へ →</button>
+    </div>
+  </div>
+
+  <!-- ===== STEP 5：ヒーロー画像生成 ===== -->
+  <div class="step" id="step5">
+    <div class="step-header">
+      <div class="step-num">STEP 5 / 6</div>
+      <h2>ヒーロー画像の生成</h2>
+      <p>ここまでの内容からLPコピーを確定し、ヒーロー画像を生成します。生成後は必ず内容を確認してください（AI生成のため、まれに文字が崩れることがあります）。</p>
+    </div>
+
+    <div class="card">
+      <button class="btn-next" style="width:100%;" onclick="generateHeroAuto(this)">🎨 自動生成する（OpenAI・1分程度）→</button>
+
+      <div id="hero-auto-result" style="display:none;margin-top:20px;">
+        <img id="hero-auto-preview" style="width:100%;border-radius:8px;border:1px solid var(--border);">
+        <div class="notice" style="margin-top:16px;">
+          <strong>⚠️ 必ず内容を確認してください</strong><br>
+          店名・地域・数字などの日本語テキストが正しく再現されているか、誤字・脱字・意味不明な文章が無いかを人の目でチェックしてください。問題があれば再生成してください。
+        </div>
+        <div class="nav-buttons" style="margin-top:12px;">
+          <button class="btn-back" onclick="generateHeroAuto(this)">🔄 再生成する</button>
+          <button class="btn-next" onclick="acceptHeroAuto()">✓ この画像を採用する</button>
+        </div>
+        <div id="hero-accepted-badge" style="display:none;color:#2e7d32;font-weight:700;font-size:13px;margin-top:10px;text-align:center;">✓ この画像を採用しました。「次へ」に進んでください。</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <span class="example-toggle" onclick="toggleExample('hero-manual-section')" style="font-size:13px;color:var(--primary);cursor:pointer;display:inline-block;">▶ うまく生成できない場合：手動で生成する（プロンプトを他ツールに貼り付け）</span>
+      <div id="hero-manual-section" style="display:none;margin-top:16px;">
+        <button class="btn-add" style="width:100%;" onclick="generateHeroPrompt(this)">コピーを確定してプロンプトを発行する →</button>
+        <div id="hero-prompt-result" style="display:none;margin-top:20px;">
+          <div class="field">
+            <label>ヒーロー画像生成プロンプト<span class="hint">コピーして他の画像生成ツールに貼り付けてください</span></label>
+            <textarea id="hero_prompt_text" rows="14" readonly style="font-size:12px;font-family:monospace;background:#f5f5f5;"></textarea>
+            <button class="btn-add" style="margin-top:8px;" onclick="copyHeroPrompt()">📋 プロンプトをコピー</button>
+          </div>
+          <div class="field" style="margin-top:16px;">
+            <label>生成したヒーロー画像をアップロード</label>
+            <div class="photo-drop">
+              <input type="file" id="file-hero" accept="image/*" onchange="previewPhoto(this,'prev-hero')">
+              <img id="prev-hero" class="photo-preview">
+              <div id="ph-hero"><div class="icon">🖼️</div><div class="label">クリックまたはドラッグ&ドロップ</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn-back" onclick="goBack(5)">← 戻る</button>
+      <button class="btn-next" onclick="goNext(5)">次へ →</button>
+    </div>
+  </div>
+
+  <!-- ===== STEP 6：写真アップロード ===== -->
+  <div class="step" id="step6">
+    <div class="step-header">
+      <div class="step-num">STEP 6 / 6</div>
+      <h2>写真のアップロード</h2>
+      <p>院長写真は必須です（院長プロフィール欄に使用します）。その他は任意です。</p>
+    </div>
+
+    <div class="card">
+      <div class="photo-grid">
+        <div class="photo-item">
+          <label>院長写真<span class="req">*</span><span class="hint">院長プロフィール欄に使用</span></label>
+          <div class="photo-drop">
+            <input type="file" id="file-owner" accept="image/*" onchange="previewPhoto(this,'prev-owner')">
+            <img id="prev-owner" class="photo-preview">
+            <div id="ph-owner"><div class="icon">🧑‍⚕️</div><div class="label">クリックまたはドラッグ&ドロップ</div><div style="margin-top:4px"><span class="req-badge">必須</span></div></div>
+          </div>
+        </div>
+        <div class="photo-item">
+          <label>外観写真</label>
+          <div class="photo-drop">
+            <input type="file" id="file-exterior" accept="image/*" onchange="previewPhoto(this,'prev-exterior')">
+            <img id="prev-exterior" class="photo-preview">
+            <div id="ph-exterior"><div class="icon">🚪</div><div class="label">クリックまたはドラッグ&ドロップ</div></div>
+          </div>
+        </div>
+        <div class="photo-item">
+          <label>院内写真</label>
+          <div class="photo-drop">
+            <input type="file" id="file-interior" accept="image/*" onchange="previewPhoto(this,'prev-interior')">
+            <img id="prev-interior" class="photo-preview">
+            <div id="ph-interior"><div class="icon">🛋️</div><div class="label">クリックまたはドラッグ&ドロップ</div></div>
+          </div>
+        </div>
+        <div class="photo-item">
+          <label>スタッフ写真</label>
+          <div class="photo-drop">
+            <input type="file" id="file-staff" accept="image/*" onchange="previewPhoto(this,'prev-staff')">
+            <img id="prev-staff" class="photo-preview">
+            <div id="ph-staff"><div class="icon">👥</div><div class="label">クリックまたはドラッグ&ドロップ</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn-back" onclick="goBack(6)">← 戻る</button>
+      <button class="btn-submit" onclick="submitLp()">LPを生成する →</button>
+    </div>
+  </div>
+
+  <!-- ===== ローディング / 完了 ===== -->
+  <div id="loading">
+    <div class="spinner"></div>
+    <p>LPを生成しています...</p>
+    <p style="font-size:12px;color:var(--muted);margin-top:8px;">1分ほどお待ちください</p>
+  </div>
+
+  <div id="done">
+    <div class="check">✅</div>
+    <h2>LPが完成しました！</h2>
+    <p>下記URLでLPを確認できます</p>
+    <p style="margin-bottom:24px;"><a id="lp-url" href="#" target="_blank" style="color:var(--primary);word-break:break-all;"></a></p>
+    <a id="line-setup-btn" class="btn-download" href="#">LINE設定に進む →</a>
+  </div>
+
+</div>
+
+<script>
+// ===== URL プレビュー =====
+document.getElementById('url_slug').addEventListener('input', function() {
+  const preview = document.getElementById('url-preview');
+  preview.textContent = this.value ? `公開URL: https://visionroom.jp/lp/${this.value}/` : '';
+});
+
+// ===== トンマナ選択 =====
+document.querySelectorAll('.theme-option').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('.theme-option').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('theme').value = el.dataset.value;
+  });
+});
+
+// ===== デフォルトFAQ（ダイエット特化） =====
+const DEFAULT_FAQ = [
+  "運動が苦手ですが、大丈夫ですか？",
+  "どのくらい痩せられますか？",
+  "リバウンドしませんか？",
+  "食事制限は必要ですか？",
+  "何歳でも受けられますか？",
+  "LINE登録後、すぐに講座が届きますか？",
+  "無理に来店を勧められませんか？",
+  "料金はどのくらいかかりますか？",
+];
+function buildFaqList() {
+  const container = document.getElementById('faq-list');
+  DEFAULT_FAQ.forEach((q, i) => {
+    const div = document.createElement('div');
+    div.className = 'faq-item';
+    div.style = 'border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:10px;';
+    div.innerHTML = `
+      <div style="display:flex;align-items:flex-start;gap:10px;">
+        <input type="checkbox" id="faq-cb-${i}" onchange="toggleFaqAnswer(${i})" style="margin-top:3px;width:16px;height:16px;accent-color:var(--primary);">
+        <label for="faq-cb-${i}" style="font-size:14px;font-weight:600;">${q}</label>
+      </div>
+      <div style="display:none;margin-top:10px;" id="faq-ans-${i}">
+        <textarea rows="2" placeholder="回答を入力してください"></textarea>
+      </div>`;
+    container.appendChild(div);
+  });
+}
+buildFaqList();
+function toggleFaqAnswer(i) {
+  const cb = document.getElementById(`faq-cb-${i}`);
+  const ans = document.getElementById(`faq-ans-${i}`);
+  ans.style.display = cb.checked ? 'block' : 'none';
+}
+function addCustomFaq() {
+  const list = document.getElementById('custom-faq-list');
+  const div = document.createElement('div');
+  div.className = 'card';
+  div.style.marginBottom = '10px';
+  div.innerHTML = `
+    <div class="field"><label>Q</label><input type="text" placeholder="質問を入力"></div>
+    <div class="field"><label>A</label><textarea rows="2" placeholder="回答を入力"></textarea></div>
+    <button class="btn-remove" onclick="this.parentElement.remove()" style="width:100%;">削除</button>`;
+  list.appendChild(div);
+}
+
+// ===== 繰り返し入力 =====
+function addItem(listId, placeholder, max) {
+  const list = document.getElementById(listId);
+  if (list.children.length >= max) return;
+  const div = document.createElement('div');
+  div.className = 'repeat-item';
+  div.innerHTML = `<input type="text" placeholder="${placeholder}"><button class="btn-remove" onclick="removeItem(this)">✕</button>`;
+  list.appendChild(div);
+}
+function removeItem(btn) { btn.closest('.repeat-item').remove(); }
+
+// ===== お客様の声 =====
+function toggleVoice(radio) {
+  document.getElementById('voice-input').style.display = radio.value === 'input' ? '' : 'none';
+  document.getElementById('voice-ai').style.display    = radio.value === 'ai'    ? '' : 'none';
+}
+function addVoice() {
+  const container = document.getElementById('voice-input');
+  const items = container.querySelectorAll('.voice-item');
+  if (items.length >= 3) return;
+  const div = document.createElement('div');
+  div.className = 'voice-item';
+  div.style = 'border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:10px;';
+  div.innerHTML = `<div style="display:grid;grid-template-columns:140px 1fr;gap:10px;">
+    <input type="text" placeholder="属性（例：40代・女性）">
+    <textarea rows="3" placeholder="お客様のコメント"></textarea>
+  </div>`;
+  container.insertBefore(div, container.querySelector('.btn-add'));
+}
+
+// ===== 院長メッセージ =====
+function toggleOwnerMsg(radio) {
+  const ta = document.getElementById('owner_message');
+  if (radio.value === 'ai') {
+    ta.disabled = true;
+    ta.placeholder = 'AIがヒアリング内容をもとに自動作成します';
+    ta.value = '';
+  } else {
+    ta.disabled = false;
+    ta.placeholder = '無理な運動や食事制限をしなくても、健康的に痩せられます。（100〜200文字程度）';
+  }
+}
+
+// ===== 例示トグル =====
+function toggleExample(id) {
+  const el = document.getElementById(id);
+  el.style.display = el.style.display === 'block' ? 'none' : 'block';
+}
+
+// ===== 写真プレビュー =====
+function previewPhoto(input, prevId) {
+  const file = input.files[0];
+  if (!file) return;
+  const img = document.getElementById(prevId);
+  const ph  = document.getElementById('ph-' + prevId.replace('prev-',''));
+  img.src = URL.createObjectURL(file);
+  img.style.display = 'block';
+  if (ph) ph.style.display = 'none';
+}
+
+// ===== Before/After症例 =====
+let baCaseCount = 0;
+function addBaCase() {
+  const list = document.getElementById('ba-case-list');
+  if (list.children.length >= 6) return;
+  const idx = baCaseCount++;
+  const div = document.createElement('div');
+  div.className = 'ba-case';
+  div.dataset.idx = idx;
+  div.innerHTML = `
+    <div class="ba-case-head">
+      <span class="ba-case-title">症例 ${list.children.length + 1}</span>
+      <button class="btn-remove" onclick="this.closest('.ba-case').remove()">✕ 削除</button>
+    </div>
+    <div class="ba-photo-row">
+      <div>
+        <span class="ba-mini-label">Before写真</span>
+        <div class="ba-photo-drop">
+          <input type="file" accept="image/*" class="ba-file-before" onchange="previewBaPhoto(this)">
+          <img class="ba-photo-preview">
+          <div class="label">クリックしてアップロード</div>
+        </div>
+      </div>
+      <div>
+        <span class="ba-mini-label">After写真</span>
+        <div class="ba-photo-drop">
+          <input type="file" accept="image/*" class="ba-file-after" onchange="previewBaPhoto(this)">
+          <img class="ba-photo-preview">
+          <div class="label">クリックしてアップロード</div>
+        </div>
+      </div>
+    </div>
+    <div class="ba-row3">
+      <div><span class="ba-mini-label">年代</span><input type="text" class="ba-age" placeholder="例：40代"></div>
+      <div><span class="ba-mini-label">性別</span><input type="text" class="ba-gender" placeholder="例：女性"></div>
+      <div><span class="ba-mini-label">期間</span><input type="text" class="ba-period" placeholder="例：3ヶ月"></div>
+    </div>
+    <div class="ba-row2">
+      <div><span class="ba-mini-label">体重（開始時kg）</span><input type="text" class="ba-weight-before" placeholder="例：65"></div>
+      <div><span class="ba-mini-label">体重（終了時kg）</span><input type="text" class="ba-weight-after" placeholder="例：57"></div>
+    </div>
+    <div class="ba-row2">
+      <div><span class="ba-mini-label">ウエスト（開始時cm・任意）</span><input type="text" class="ba-waist-before" placeholder="例：80"></div>
+      <div><span class="ba-mini-label">ウエスト（終了時cm・任意）</span><input type="text" class="ba-waist-after" placeholder="例：70"></div>
+    </div>
+    <div class="field" style="margin-top:10px;">
+      <span class="ba-mini-label">お客様のコメント（任意）</span>
+      <textarea class="ba-comment" rows="2" placeholder="お客様の声をそのまま入力"></textarea>
+    </div>`;
+  list.appendChild(div);
+}
+function previewBaPhoto(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const img = input.parentElement.querySelector('.ba-photo-preview');
+  img.src = URL.createObjectURL(file);
+  img.style.display = 'block';
+}
+addBaCase(); // 初期表示で1件出しておく
+
+// ===== ナビゲーション =====
+const STEPS = 6;
+let generatedCopy = null;
+let heroAcceptedDataUrl = null;
+let heroPendingDataUrl = null;
+let currentStep = 1;
+function updateProgress(step) {
+  const pct = (step / STEPS) * 100;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  for (let i = 1; i <= STEPS; i++) {
+    document.getElementById('pl' + i).classList.toggle('active', i === step);
+  }
+}
+function goNext(from) {
+  if (!validate(from)) return;
+  document.getElementById('step' + from).classList.remove('active');
+  currentStep = from + 1;
+  document.getElementById('step' + currentStep).classList.add('active');
+  updateProgress(currentStep);
+  window.scrollTo(0, 0);
+}
+function goBack(from) {
+  document.getElementById('step' + from).classList.remove('active');
+  currentStep = from - 1;
+  document.getElementById('step' + currentStep).classList.add('active');
+  updateProgress(currentStep);
+  window.scrollTo(0, 0);
+}
+function validate(step) {
+  if (step === 1) {
+    if (!document.getElementById('shop_name').value.trim()) { alert('院名・店名を入力してください'); return false; }
+    if (!document.getElementById('url_slug').value.trim()) { alert('URL用スラッグを入力してください'); return false; }
+    if (!document.getElementById('shop_type').value) { alert('業種を選択してください'); return false; }
+    if (!document.getElementById('location').value.trim()) { alert('エリアを入力してください'); return false; }
+    if (!document.getElementById('line_url').value.trim()) { alert('LINE公式アカウントURLを入力してください'); return false; }
+    if (!document.getElementById('address').value.trim()) { alert('住所を入力してください'); return false; }
+    if (!document.getElementById('diet_course_name').value.trim()) { alert('無料ダイエット講座のオファー名を入力してください'); return false; }
+  }
+  if (step === 2) {
+    const strengths = document.querySelectorAll('#strengths-list .repeat-item input');
+    const hasStrength = Array.from(strengths).some(i => i.value.trim());
+    if (!hasStrength) { alert('強みを1つ以上入力してください'); return false; }
+    if (!document.getElementById('owner_name').value.trim()) { alert('院長・オーナーのお名前を入力してください'); return false; }
+  }
+  if (step === 5) {
+    if (!generatedCopy) { alert('先にヒーロー画像を生成してください'); return false; }
+    const hasAuto = !!heroAcceptedDataUrl;
+    const hasManual = !!document.getElementById('file-hero')?.files[0];
+    if (!hasAuto && !hasManual) { alert('ヒーロー画像を採用するか、手動生成した画像をアップロードしてください'); return false; }
+  }
+  return true;
+}
+
+// ===== データ収集 =====
+function collectHearing() {
+  const get = id => document.getElementById(id)?.value.trim() || '';
+  const radioVal = name => document.querySelector(`input[name="${name}"]:checked`)?.value || '';
+  const getList = listId => Array.from(document.querySelectorAll(`#${listId} .repeat-item input`))
+    .map(i => i.value.trim()).filter(Boolean);
+
+  const testimonials = [];
+  const vType = radioVal('voice_type');
+  if (vType === 'input') {
+    document.querySelectorAll('#voice-input .voice-item').forEach(item => {
+      const inputs = item.querySelectorAll('input, textarea');
+      const name = inputs[0]?.value.trim();
+      const comment = inputs[1]?.value.trim();
+      if (name && comment) testimonials.push({ name, comment });
+    });
+  }
+
+  const faq = [];
+  DEFAULT_FAQ.forEach((q, i) => {
+    const cb = document.getElementById(`faq-cb-${i}`);
+    if (cb?.checked) {
+      const a = document.querySelector(`#faq-ans-${i} textarea`)?.value.trim() || '';
+      faq.push({ q, a });
+    }
+  });
+  document.querySelectorAll('#custom-faq-list .card').forEach(card => {
+    const inputs = card.querySelectorAll('input, textarea');
+    const q = inputs[0]?.value.trim();
+    const a = inputs[1]?.value.trim();
+    if (q) faq.push({ q, a: a || '' });
+  });
+
+  const beforeAfterCases = [];
+  document.querySelectorAll('#ba-case-list .ba-case').forEach(card => {
+    const val = cls => card.querySelector('.' + cls)?.value.trim() || '';
+    const hasAny = val('ba-age') || val('ba-gender') || val('ba-period') || val('ba-weight-before') || val('ba-weight-after')
+      || card.querySelector('.ba-file-before')?.files[0] || card.querySelector('.ba-file-after')?.files[0];
+    if (!hasAny) return;
+    beforeAfterCases.push({
+      age: val('ba-age'), gender: val('ba-gender'), period: val('ba-period'),
+      weight_before: val('ba-weight-before'), weight_after: val('ba-weight-after'),
+      waist_before: val('ba-waist-before'), waist_after: val('ba-waist-after'),
+      comment: val('ba-comment'),
+    });
+  });
+
+  const ownerMsgType = radioVal('owner_msg_type');
+
+  return {
+    shop_name: get('shop_name'), url_slug: get('url_slug'), shop_type: get('shop_type'),
+    location: get('location'), address: get('address'),
+    open_hours: get('open_hours'), regular_holiday: get('regular_holiday'), phone: get('phone'),
+    line_url: get('line_url'), consultation_url: get('consultation_url'),
+    theme: get('theme'), diet_course_name: get('diet_course_name'),
+    achievement_badges: getList('achievements-list'),
+    cta_type: ['line'],
+    strengths: getList('strengths-list'),
+    owner_name: get('owner_name'), owner_gender: radioVal('owner_gender'),
+    owner_age: get('owner_age'), owner_family: get('owner_family'),
+    owner_years: get('owner_years'), owner_qualifications: get('owner_qualifications'),
+    owner_message: ownerMsgType === 'ai' ? '' : get('owner_message'),
+    testimonials, testimonials_ai: vType === 'ai',
+    faq,
+    before_after_cases: beforeAfterCases,
+  };
+}
+
+// ===== ヒーロー画像生成プロンプト =====
+async function generateHeroPrompt(btn) {
+  if (!validate(1) || !validate(2)) return;
+  const hearing = collectHearing();
+  const formData = new FormData();
+  formData.append('hearing', JSON.stringify(hearing));
+
+  btn.disabled = true;
+  btn.textContent = 'コピーを生成しています...';
+  try {
+    const res = await fetch('/diet/hero-prompt', { method: 'POST', body: formData });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.detail || 'エラーが発生しました');
+    generatedCopy = data.copy;
+    document.getElementById('hero_prompt_text').value = data.hero_prompt;
+    document.getElementById('hero-prompt-result').style.display = 'block';
+    btn.textContent = '✓ コピー確定済み（再発行する場合はもう一度押してください）';
+  } catch (e) {
+    alert('エラーが発生しました: ' + e.message);
+    btn.textContent = 'コピーを確定してプロンプトを発行する →';
+  } finally {
+    btn.disabled = false;
+  }
+}
+function copyHeroPrompt() {
+  const ta = document.getElementById('hero_prompt_text');
+  ta.select();
+  navigator.clipboard?.writeText(ta.value);
+  alert('プロンプトをコピーしました');
+}
+
+// ===== ヒーロー画像 自動生成（OpenAI） =====
+async function generateHeroAuto(btn) {
+  if (!validate(1) || !validate(2)) return;
+  const hearing = collectHearing();
+  const formData = new FormData();
+  formData.append('hearing', JSON.stringify(hearing));
+
+  document.getElementById('hero-accepted-badge').style.display = 'none';
+  heroAcceptedDataUrl = null;
+  btn.disabled = true;
+  const originalText = btn.textContent;
+  btn.textContent = '生成しています…（1分程度お待ちください）';
+  try {
+    const res = await fetch('/diet/hero-generate', { method: 'POST', body: formData });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.detail || 'エラーが発生しました');
+    generatedCopy = data.copy;
+    heroPendingDataUrl = data.image_data_url;
+    document.getElementById('hero-auto-preview').src = heroPendingDataUrl;
+    document.getElementById('hero-auto-result').style.display = 'block';
+  } catch (e) {
+    alert('エラーが発生しました: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = originalText.includes('再生成') ? originalText : '🎨 自動生成する（OpenAI・1分程度）→';
+  }
+}
+function acceptHeroAuto() {
+  if (!heroPendingDataUrl) return;
+  heroAcceptedDataUrl = heroPendingDataUrl;
+  document.getElementById('hero-accepted-badge').style.display = 'block';
+}
+
+// ===== 送信 =====
+async function submitLp() {
+  if (!document.getElementById('file-owner')?.files[0]) {
+    alert('院長写真は必須です');
+    return;
+  }
+  if (!generatedCopy) {
+    alert('STEP5でヒーロー画像用のコピーを確定してください');
+    return;
+  }
+  if (!heroAcceptedDataUrl && !document.getElementById('file-hero')?.files[0]) {
+    alert('STEP5でヒーロー画像を採用するかアップロードしてください');
+    return;
+  }
+  const hearing = collectHearing();
+  hearing._lp_copy_draft = generatedCopy;
+  const formData = new FormData();
+  formData.append('hearing', JSON.stringify(hearing));
+
+  if (heroAcceptedDataUrl) {
+    const blob = await (await fetch(heroAcceptedDataUrl)).blob();
+    formData.append('hero', blob, 'hero.png');
+  }
+
+  ['owner', 'exterior', 'interior', 'staff'].concat(heroAcceptedDataUrl ? [] : ['hero']).forEach(field => {
+    const fileInput = document.getElementById('file-' + field);
+    if (fileInput?.files[0]) formData.append(field, fileInput.files[0]);
+  });
+
+  document.querySelectorAll('#ba-case-list .ba-case').forEach((card, i) => {
+    const before = card.querySelector('.ba-file-before')?.files[0];
+    const after  = card.querySelector('.ba-file-after')?.files[0];
+    if (before) formData.append(`ba_before_${i}`, before);
+    if (after)  formData.append(`ba_after_${i}`, after);
+  });
+
+  document.querySelector('.main').style.display = 'none';
+  document.getElementById('loading').style.display = 'block';
+
+  try {
+    const res = await fetch('/diet/generate', { method: 'POST', body: formData });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.detail || 'エラーが発生しました');
+
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('done').style.display = 'block';
+    const link = document.getElementById('lp-url');
+    if (data.public_url) {
+      link.href = data.public_url;
+      link.textContent = data.public_url;
+    } else {
+      link.textContent = '（URL取得に失敗しました。LINEよりお問い合わせください）';
+    }
+    if (data.line_setup_url) {
+      document.getElementById('line-setup-btn').href = data.line_setup_url;
+    }
+  } catch (e) {
+    document.getElementById('loading').style.display = 'none';
+    document.querySelector('.main').style.display = 'block';
+    alert('エラーが発生しました: ' + e.message);
+  }
+}
+</script>
+</body>
+</html>

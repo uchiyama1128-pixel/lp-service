@@ -18,8 +18,10 @@ from fastapi.staticfiles import StaticFiles
 
 load_dotenv()
 
-from lp.generator import generate_lp_copy, SYSTEM_PROMPT
+from lp.generator import generate_lp_copy, generate_lp_copy_diet, build_hero_image_prompt, SYSTEM_PROMPT
+from lp.openai_image import generate_image as generate_openai_image
 from lp.html_builder import build_lp_html
+from lp.html_builder_diet import build_lp_html_diet
 from lp.line_richmenu import setup_richmenu
 from lp.google_places import get_review_url
 from lp.scenario_builder import build_scenarios_for_client
@@ -28,6 +30,8 @@ app = FastAPI(title="LP制作代行サービス")
 
 _BASE     = Path(__file__).parent
 FORM_PATH = _BASE / "lp" / "form.html"
+FORM_DIET_PATH = _BASE / "lp" / "form_diet.html"
+FORM_DIET_IMAGE_PATH = _BASE / "lp" / "form_diet_image.html"
 LINE_HEARING_PATH = _BASE / "lp" / "line_hearing.html"
 LINE_SETUP_PATH = _BASE / "lp" / "line_setup.html"
 DASHBOARD_PATH  = _BASE / "lp" / "dashboard.html"
@@ -39,6 +43,7 @@ RICHMENU_IMAGE = _BASE / "static" / "richmenu.png"
 HEARING_DIR.mkdir(parents=True, exist_ok=True)
 
 app.mount("/static", StaticFiles(directory=str(_BASE / "static")), name="static")
+app.mount("/lp-assets", StaticFiles(directory=str(_BASE / "lp" / "assets")), name="lp-assets")
 
 # ─── Cloudflare R2 写真ストア ────────────────────────────────────────
 _R2_BUCKET         = os.getenv("R2_BUCKET", "lp-photos")
@@ -174,6 +179,20 @@ def save_hearing(slug: str, data: dict) -> None:
     # ローカルにも保持（フォールバック用）
     HEARING_DIR.mkdir(parents=True, exist_ok=True)
     (HEARING_DIR / f"{slug}.json").write_text(payload, encoding="utf-8")
+
+
+def _generate_copy_for(hearing_dict: dict) -> dict:
+    """hearingの _lp_type に応じてコピー生成関数を出し分ける"""
+    if hearing_dict.get("_lp_type") == "diet":
+        return generate_lp_copy_diet(hearing_dict)
+    return generate_lp_copy(hearing_dict)
+
+
+def _build_html_for(hearing_dict: dict, copy: dict, embed_images: bool = True) -> str:
+    """hearingの _lp_type に応じてHTMLビルダーを出し分ける"""
+    if hearing_dict.get("_lp_type") == "diet":
+        return build_lp_html_diet(hearing_dict, copy, embed_images=embed_images)
+    return build_lp_html(hearing_dict, copy, embed_images=embed_images)
 
 
 def _ftp_deploy(html: str, slug: str, overwrite: bool = False) -> str:
@@ -498,6 +517,329 @@ async def generate_lp(
         raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {e}\n{traceback.format_exc()}")
 
 
+@app.get("/diet/form", response_class=HTMLResponse)
+async def get_diet_form():
+    """画像LP版のヒアリングフォーム（院ごとの差し替え項目＋LINEアカウントの使い方だけを聞く）"""
+    return FORM_DIET_IMAGE_PATH.read_text(encoding="utf-8")
+
+
+@app.post("/diet/image-generate")
+async def diet_image_generate(hearing: str = Form(...), owner_photo: UploadFile = File(...)):
+    """画像LP（ポップピンク版）を院ごとに生成して /diet-{url_slug}/ に公開する"""
+    import re
+    from lp.diet_image_lp import generate_and_deploy
+
+    try:
+        h: dict = json.loads(hearing)
+    except json.JSONDecodeError:
+        raise HTTPException(status_code=400, detail="hearing のJSONが不正です")
+    required = ["shop_name", "url_slug", "address", "station", "walk_min", "hours", "holidays",
+                "parking", "owner_name", "owner_gender", "license", "years", "line_account"]
+    missing = [k for k in required if not str(h.get(k, "")).strip()]
+    if missing:
+        raise HTTPException(status_code=400, detail=f"未入力の項目があります: {', '.join(missing)}")
+    if h["owner_gender"] not in ("male", "female"):
+        raise HTTPException(status_code=400, detail="院長の性別は male / female のどちらかです")
+    if not re.fullmatch(r"[a-z0-9-]+", h["url_slug"]):
+        raise HTTPException(status_code=400, detail="URLの英字は小文字英数字とハイフンのみです")
+    photo = await owner_photo.read()
+    if not photo:
+        raise HTTPException(status_code=400, detail="院長の写真がありません")
+
+    slug = f"diet-{h['url_slug']}"
+    h["_lp_type"] = "diet_image"
+    suffix = Path(owner_photo.filename or "owner.jpg").suffix.lower() or ".jpg"
+    r2_key = _r2_upload(photo, f"photos/{slug}/owner{suffix}", owner_photo.content_type or "image/jpeg")
+    if r2_key:
+        h["photos"] = {"owner": f"r2://{r2_key}"}
+    else:
+        photo_dir = PHOTOS_DIR / slug
+        photo_dir.mkdir(parents=True, exist_ok=True)
+        (photo_dir / f"owner{suffix}").write_bytes(photo)
+        h["photos"] = {"owner": str(photo_dir / f"owner{suffix}")}
+
+    try:
+        public_url = generate_and_deploy(h, photo, line_url=h.get("line_add_url", ""))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"LPの作成に失敗しました: {e}")
+
+    h["_lp_url"] = public_url
+    if not h.get("_dashboard_token"):
+        h["_dashboard_token"] = secrets.token_urlsafe(24)
+    try:
+        save_hearing(slug, h)
+    except Exception as e:
+        print(f"⚠️ hearing保存失敗: {e}")
+    return {"success": True, "public_url": public_url, "line_setup_url": f"/{slug}/line-setup"}
+
+
+@app.post("/{slug}/diet-line-setup")
+async def diet_line_setup(slug: str, request: Request):
+    """画像LP版の院をLINE公式アカウントにつなぐ。
+    アカウント登録 → Webhook切替 → 7日間シナリオ → リッチメニュー → 友だち追加URLでLPのボタンを差し替え"""
+    from lp import diet_line
+    from lp.diet_image_lp import generate_and_deploy
+
+    body = await request.json()
+    token = (body.get("line_token") or "").strip()
+    secret = (body.get("channel_secret") or "").strip()
+    channel_id = (body.get("channel_id") or "").strip()
+    if not (token and secret and channel_id):
+        raise HTTPException(status_code=400, detail="チャネルアクセストークン・チャネルシークレット・チャネルIDは必須です")
+    data = get_hearing(slug)
+    if data is None or data.get("_lp_type") != "diet_image":
+        raise HTTPException(status_code=404, detail="画像LP版のヒアリング情報が見つかりません")
+
+    harness_url = os.getenv("LINE_HARNESS_API_URL", "https://line-crm-worker.marunage-crm.workers.dev")
+    harness_key = os.getenv("LINE_HARNESS_API_KEY", "")
+    if not harness_key:
+        raise HTTPException(status_code=500, detail="LINE_HARNESS_API_KEY が未設定です")
+    hd = {"Authorization": f"Bearer {harness_key}", "Content-Type": "application/json"}
+    steps_done: list[str] = []
+    try:
+        # 1. 配信ツールにアカウントを登録（同じチャネルIDがあれば更新）
+        account_id = None
+        res = httpx.get(f"{harness_url}/api/line-accounts", headers=hd, timeout=15)
+        res.raise_for_status()
+        for acc in res.json().get("data", []):
+            if str(acc.get("channelId", "")) == channel_id:
+                account_id = acc["id"]
+        payload = {"channelAccessToken": token, "channelSecret": secret, "name": data["shop_name"]}
+        if account_id:
+            httpx.put(f"{harness_url}/api/line-accounts/{account_id}", headers=hd, json=payload, timeout=15).raise_for_status()
+        else:
+            r = httpx.post(f"{harness_url}/api/line-accounts", headers=hd, json={"channelId": channel_id, **payload}, timeout=15)
+            r.raise_for_status()
+            account_id = r.json()["data"]["id"]
+        data["line_account_id"] = account_id
+        steps_done.append("アカウント登録")
+
+        # 2. Webhookをこちらの配信ツールへ切り替え（拡張ツールとの連携はここで外れる）
+        r = httpx.put("https://api.line.me/v2/bot/channel/webhook/endpoint",
+                      headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+                      json={"endpoint": f"{harness_url}/webhook"}, timeout=15)
+        r.raise_for_status()
+        steps_done.append("Webhook切替")
+
+        # 3. 7日間シナリオ
+        data["_scenario_id"] = diet_line.register_scenario(harness_url, harness_key, account_id, data)
+        steps_done.append("7日間シナリオ")
+
+        # 4. リッチメニュー
+        data["_rich_menu_id"] = diet_line.setup_richmenu(token, data, data.get("_lp_url", ""))
+        public_base = os.getenv("LP_SERVICE_PUBLIC_URL") or str(request.base_url)
+        if public_base.startswith("http://") and "127.0.0.1" not in public_base and "localhost" not in public_base:
+            public_base = "https://" + public_base[len("http://"):]  # Render はプロキシ経由で http に見えるため
+        diet_line.register_rewatch_reply(_d1q, account_id, public_base, slug)
+        steps_done.append("リッチメニュー")
+
+        # 5. 友だち追加URLでLPのボタンを差し替えて再公開
+        data["line_add_url"] = diet_line.friend_add_url(token)
+        owner_key = (data.get("photos") or {}).get("owner", "")
+        photo = _r2_download(owner_key[5:]) if owner_key.startswith("r2://") else Path(owner_key).read_bytes()
+        if not photo:
+            raise RuntimeError("院長写真を読み込めませんでした")
+        data["_lp_url"] = generate_and_deploy(data, photo, line_url=data["line_add_url"])
+        steps_done.append("LPのボタン差し替え")
+    except Exception as e:
+        save_hearing(slug, data)
+        done = "、".join(steps_done) or "なし"
+        raise HTTPException(status_code=500, detail=f"LINE設定の途中で失敗しました（完了：{done}）: {e}")
+
+    if not data.get("_dashboard_token"):
+        data["_dashboard_token"] = secrets.token_urlsafe(24)
+    save_hearing(slug, data)
+    return {
+        "success": True,
+        "lp_url": data["_lp_url"],
+        "line_add_url": data["line_add_url"],
+        "dashboard_url": f"/{slug}/dashboard/{data['_dashboard_token']}",
+    }
+
+
+@app.get("/diet/rewatch/{slug}", response_class=HTMLResponse)
+async def diet_rewatch(slug: str, f: str = ""):
+    """リッチメニュー「体験談動画を見返す」→自動返信のリンク先。その友だちに配信済みの日の動画だけを出す"""
+    from lp import diet_line
+    data = get_hearing(slug)
+    if data is None or data.get("_lp_type") != "diet_image" or not f:
+        raise HTTPException(status_code=404, detail="ページが見つかりません")
+    rows = _d1q("SELECT line_account_id FROM friends WHERE id = ?", [f])
+    if not rows or rows[0].get("line_account_id") != data.get("line_account_id"):
+        raise HTTPException(status_code=404, detail="ページが見つかりません")
+    return diet_line.rewatch_page_html(data, diet_line.delivered_days(_d1q, f))
+
+
+@app.get("/diet/form-legacy", response_class=HTMLResponse)
+async def get_diet_form_legacy():
+    """旧ダイエットLP（AIでコピー生成するHTML版）のヒアリングフォーム"""
+    return FORM_DIET_PATH.read_text(encoding="utf-8")
+
+
+@app.get("/diet/image-lp", response_class=HTMLResponse)
+async def diet_image_lp(line_url: str = "https://line.me/R/ti/p/@example", map_query: str = ""):
+    """画像LP版ダイエットLPのプレビュー（画像内の院情報はダミー値）"""
+    from lp.html_builder_diet_image import build_image_lp_html
+    return build_image_lp_html(line_url, map_query)
+
+
+@app.post("/diet/hero-prompt")
+async def diet_hero_prompt(hearing: str = Form(...)):
+    """ヒアリング内容からLPコピーを生成し、ヒーロー画像生成用プロンプトを発行する。
+    ここで確定したcopyはクライアント側で保持し、/diet/generate送信時にそのまま使う
+    （二重にAI生成しない＝コピーの一貫性を保つ）。手動でArena AI等に貼り付けたい場合用。"""
+    try:
+        hearing_dict: dict = json.loads(hearing)
+        copy = generate_lp_copy_diet(hearing_dict)
+        theme = hearing_dict.get("theme", "orange")
+        prompt = build_hero_image_prompt(hearing_dict, copy, theme)
+        return {"success": True, "copy": copy, "hero_prompt": prompt}
+    except Exception as e:
+        import traceback
+        raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {e}\n{traceback.format_exc()}")
+
+
+@app.post("/diet/hero-generate")
+async def diet_hero_generate(hearing: str = Form(...)):
+    """コピー確定＋ヒーロー画像生成をOpenAI APIで自動実行する。
+    生成結果は必ず人が目視確認してから /diet/generate に進む前提（誤字が発生しうるため、
+    ここでは即公開せずbase64で返してプレビュー確認・再生成できるようにする）。"""
+    try:
+        hearing_dict: dict = json.loads(hearing)
+        copy = generate_lp_copy_diet(hearing_dict)
+        theme = hearing_dict.get("theme", "orange")
+        prompt = build_hero_image_prompt(hearing_dict, copy, theme)
+        image_bytes = generate_openai_image(prompt, size="1024x1536", quality="high")
+        import base64
+        image_b64 = base64.b64encode(image_bytes).decode("ascii")
+        return {
+            "success": True,
+            "copy": copy,
+            "hero_prompt": prompt,
+            "image_data_url": f"data:image/png;base64,{image_b64}",
+        }
+    except Exception as e:
+        import traceback
+        raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {e}\n{traceback.format_exc()}")
+
+
+@app.post("/diet/generate")
+async def generate_lp_diet(request: Request):
+    """ダイエット特化LP生成（LINE登録オファー中心。/lp/generateとは別テンプレート）
+
+    Before/After症例の枚数が可変のため、typed Form(...)ではなく生のmultipartを
+    自前でパースする（フィールド名: ba_before_{i} / ba_after_{i}）。
+    """
+    try:
+        form = await request.form()
+        hearing = form.get("hearing")
+        if not hearing:
+            raise HTTPException(status_code=400, detail="hearing is required")
+
+        hearing_dict: dict = json.loads(hearing)
+        hearing_dict["_lp_type"] = "diet"
+        shop_name = hearing_dict.get("shop_name", "shop")
+        url_slug  = hearing_dict.get("url_slug", "").strip() or shop_name
+
+        address = hearing_dict.get("address", "")
+        if address and not hearing_dict.get("map_embed_url"):
+            query = urllib.parse.quote(address)
+            hearing_dict["map_embed_url"] = f"https://www.google.com/maps?q={query}&output=embed&z=16"
+
+        photo_dir = PHOTOS_DIR / shop_name
+        photo_dir.mkdir(parents=True, exist_ok=True)
+        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+        photos = {}
+        for field_name in ["hero", "exterior", "interior", "owner", "staff", "treatment"]:
+            upload = form.get(field_name)
+            if upload is not None and getattr(upload, "filename", None):
+                suffix = Path(upload.filename).suffix or ".jpg"
+                data = await upload.read()
+                key = f"photos/{url_slug}/{field_name}{suffix}"
+                r2_key = _r2_upload(data, key, f"image/{suffix.lstrip('.')}")
+                if r2_key:
+                    photos[field_name] = f"r2://{r2_key}"
+                else:
+                    dest = photo_dir / f"{field_name}{suffix}"
+                    dest.write_bytes(data)
+                    photos[field_name] = str(dest)
+        hearing_dict["photos"] = photos
+
+        # Before/After症例写真（症例ごとに ba_before_{i} / ba_after_{i}。実データが無ければ空欄でOK）
+        cases = hearing_dict.get("before_after_cases", []) or []
+        for i, case in enumerate(cases):
+            for label, field_name in [("photo_before", f"ba_before_{i}"), ("photo_after", f"ba_after_{i}")]:
+                upload = form.get(field_name)
+                if upload is not None and getattr(upload, "filename", None):
+                    suffix = Path(upload.filename).suffix or ".jpg"
+                    data = await upload.read()
+                    key = f"photos/{url_slug}/ba_{i}_{label}{suffix}"
+                    r2_key = _r2_upload(data, key, f"image/{suffix.lstrip('.')}")
+                    if r2_key:
+                        case[label] = f"r2://{r2_key}"
+                    else:
+                        dest = photo_dir / f"ba_{i}_{label}{suffix}"
+                        dest.write_bytes(data)
+                        case[label] = str(dest)
+        hearing_dict["before_after_cases"] = cases
+
+        hearing_dict_for_build = {
+            **hearing_dict,
+            "photos": _resolve_photos(photos, url_slug),
+            "before_after_cases": [
+                {**c, **_resolve_photos(
+                    {k: v for k, v in c.items() if k in ("photo_before", "photo_after") and v}, url_slug
+                )}
+                for c in cases
+            ],
+        }
+
+        # /diet/hero-prompt で先に確定させたcopyがあればそれを使う（二重AI生成しない）
+        copy = hearing_dict.get("_lp_copy_draft") or generate_lp_copy_diet(hearing_dict_for_build)
+        html = build_lp_html_diet(hearing_dict_for_build, copy, embed_images=True)
+
+        try:
+            (OUTPUT_DIR / f"{url_slug}.html").write_text(html, encoding="utf-8")
+        except Exception as e:
+            print(f"⚠️ ローカル保存失敗: {e}")
+
+        public_url = ""
+        ftp_error = ""
+        try:
+            public_url = _ftp_deploy(html, url_slug)
+        except Exception as e:
+            ftp_error = str(e)
+            print(f"⚠️ FTPデプロイ失敗: {e}")
+
+        try:
+            hearing_dict.pop("_lp_copy_draft", None)
+            hearing_dict["_lp_url"] = public_url
+            hearing_dict["_lp_copy"] = copy
+            if not hearing_dict.get("_dashboard_token"):
+                hearing_dict["_dashboard_token"] = secrets.token_urlsafe(24)
+            save_hearing(url_slug, hearing_dict)
+        except Exception as e:
+            print(f"⚠️ hearing保存失敗: {e}")
+
+        try:
+            shutil.rmtree(photo_dir)
+        except Exception:
+            pass
+
+        return {
+            "success": True,
+            "public_url": public_url or f"/lp/local/{url_slug}",
+            "ftp_error": ftp_error,
+            "line_setup_url": f"/{url_slug}/line-setup",
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        import traceback
+        raise HTTPException(status_code=500, detail=f"{type(e).__name__}: {e}\n{traceback.format_exc()}")
+
+
 @app.patch("/lp/hearing/{slug}")
 async def update_hearing(slug: str, request: Request):
     """hearing の一部フィールドを更新し、保存済みcopyでLPを高速リビルド（AI再生成なし）"""
@@ -512,7 +854,7 @@ async def update_hearing(slug: str, request: Request):
         raise HTTPException(status_code=400, detail="No saved copy. Run full rebuild first.")
     try:
         data_for_build = {**data, "photos": _resolve_photos(data.get("photos", {}), slug)}
-        html = build_lp_html(data_for_build, copy, embed_images=True)
+        html = _build_html_for(data_for_build, copy, embed_images=True)
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
         (OUTPUT_DIR / f"{slug}.html").write_text(html, encoding="utf-8")
         existing_url = data.get("_lp_url", "")
@@ -533,8 +875,8 @@ async def rebuild_lp(slug: str):
         raise HTTPException(status_code=404, detail="hearing not found")
     try:
         data_for_build = {**data, "photos": _resolve_photos(data.get("photos", {}), slug)}
-        copy = data.get("_lp_copy") or generate_lp_copy(data_for_build)
-        html = build_lp_html(data_for_build, copy, embed_images=True)
+        copy = data.get("_lp_copy") or _generate_copy_for(data_for_build)
+        html = _build_html_for(data_for_build, copy, embed_images=True)
         OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
         (OUTPUT_DIR / f"{slug}.html").write_text(html, encoding="utf-8")
         public_url = ""
@@ -580,8 +922,9 @@ async def get_hearing_endpoint(slug: str):
         "hearing": {
             "shop_name": data.get("shop_name", ""),
             "phone": data.get("phone", ""),
-            "booking_url": data.get("booking_url", ""),
+            "booking_url": data.get("booking_url", "") or data.get("reserve_url", ""),
             "address": data.get("address", ""),
+            "_lp_type": data.get("_lp_type", ""),
         },
         "lp_url": data.get("_lp_url", ""),
     }
@@ -793,7 +1136,7 @@ async def post_line_setup(slug: str, request: Request):
             httpx.put(
                 "https://api.line.me/v2/bot/channel/webhook/endpoint",
                 headers={"Authorization": f"Bearer {line_token}", "Content-Type": "application/json"},
-                json={"webhookEndpointUrl": webhook_endpoint},
+                json={"endpoint": webhook_endpoint},
                 timeout=10,
             )
         except Exception:
