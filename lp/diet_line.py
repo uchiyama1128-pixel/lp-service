@@ -79,7 +79,9 @@ def build_harness_steps(h: dict, video_base: str = VIDEO_BASE) -> list[dict]:
         out.append({
             "stepOrder": order, "messageType": "flex",
             "messageContent": json.dumps(video_flex(s, h, video_base), ensure_ascii=False),
-            "delayMinutes": 0, "deliveryHour": None if first else DELIVERY_HOUR,
+            # 時刻指定なし＋delay 0 だと、line-harness が直前のテキストと同じ処理内で続けて送る
+            # （20時を指定すると次の定期処理＝約5分後に回ってしまう）
+            "delayMinutes": 0, "deliveryHour": None,
         })
         order += 1
     return out
