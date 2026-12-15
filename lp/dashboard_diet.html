@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ダッシュボード | {{SHOP_NAME}}</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif;
+      background: #f5f7fa;
+      color: #1a1a2e;
+      min-height: 100vh;
+    }
+    header {
+      background: #2C4A7C;
+      color: #fff;
+      padding: 20px 24px;
+    }
+    header h1 { font-size: 18px; font-weight: 700; }
+    header p { font-size: 12px; opacity: 0.75; margin-top: 4px; }
+
+    .container { max-width: 720px; margin: 0 auto; padding: 28px 16px 60px; }
+
+    .section {
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #2C4A7C;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #e8edf5;
+    }
+
+    /* 顧客管理 */
+    .customer-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .customer-table th { text-align: left; padding: 8px 12px; background: #f0f4ff; color: #2C4A7C; font-size: 12px; font-weight: 700; border-bottom: 2px solid #dce5f5; }
+    .customer-table td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+    .customer-table tr:hover td { background: #f8faff; cursor: pointer; }
+    .customer-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: #e0e6f0; }
+    .customer-avatar-placeholder { width: 32px; height: 32px; border-radius: 50%; background: #c0d0e8; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; color: #fff; }
+    .badge-count { display: inline-block; background: #2C4A7C; color: #fff; border-radius: 12px; padding: 2px 10px; font-size: 12px; font-weight: 700; }
+    .badge-has { display: inline-block; background: #e8f5e9; color: #2e7d32; border-radius: 10px; padding: 2px 8px; font-size: 11px; }
+    .badge-none { display: inline-block; background: #f5f5f5; color: #aaa; border-radius: 10px; padding: 2px 8px; font-size: 11px; }
+
+    /* 詳細ドロワー */
+    .drawer-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 100; }
+    .drawer-overlay.open { display: block; }
+    .drawer { position: fixed; top: 0; right: -100%; width: min(480px, 100vw); height: 100vh; background: #fff; box-shadow: -4px 0 20px rgba(0,0,0,0.12); z-index: 101; transition: right 0.25s ease; overflow-y: auto; }
+    .drawer.open { right: 0; }
+    .drawer-header { background: #2C4A7C; color: #fff; padding: 20px 24px; display: flex; align-items: center; gap: 12px; }
+    .drawer-header img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
+    .drawer-header-placeholder { width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,0.3); display: flex; align-items: center; justify-content: center; font-size: 20px; }
+    .drawer-header h2 { font-size: 16px; font-weight: 700; }
+    .drawer-header p { font-size: 12px; opacity: 0.8; margin-top: 2px; }
+    .drawer-close { margin-left: auto; background: none; border: none; color: #fff; font-size: 22px; cursor: pointer; padding: 4px 8px; }
+    .drawer-body { padding: 20px 24px; }
+    .drawer-section { margin-bottom: 24px; }
+    .drawer-section-title { font-size: 13px; font-weight: 700; color: #2C4A7C; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1.5px solid #e8edf5; }
+    .form-answer { background: #f8faff; border-radius: 8px; padding: 12px 14px; margin-bottom: 8px; }
+    .form-answer dt { font-size: 11px; color: #888; margin-bottom: 3px; }
+    .form-answer dd { font-size: 13px; color: #1a1a2e; }
+    .no-data { font-size: 13px; color: #aaa; }
+    .stars { color: #f59e0b; font-size: 16px; }
+
+    /* LP URL */
+    .lp-url-box {
+      background: #f0f4ff;
+      border: 1px solid #c0d0f0;
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-size: 14px;
+      word-break: break-all;
+    }
+    .lp-url-box a { color: #2C4A7C; font-weight: 600; }
+
+    /* QRコード */
+    .qr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media(max-width: 640px) { .qr-grid { grid-template-columns: 1fr; } }
+    .qr-card {
+      border: 1px solid #e0e6f0;
+      border-radius: 10px;
+      padding: 20px 16px;
+      text-align: center;
+    }
+    .qr-card h3 { font-size: 13px; font-weight: 700; margin-bottom: 4px; color: #333; }
+    .qr-card p { font-size: 11px; color: #888; margin-bottom: 14px; line-height: 1.6; }
+    .qr-card img { width: 160px; height: 160px; border: 1px solid #eee; border-radius: 6px; }
+    .qr-card .no-qr { width: 160px; height: 160px; background: #f5f5f5; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #aaa; margin: 0 auto; }
+    .btn-dl {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 7px 16px;
+      background: #2C4A7C;
+      color: #fff;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-dl:hover { background: #1e3560; }
+    .qr-url-text {
+      margin-top: 8px;
+      font-size: 11px;
+      color: #888;
+      word-break: break-all;
+      line-height: 1.5;
+    }
+
+    /* シナリオ */
+    .scenario-block {
+      border: 1px solid #e0e6f0;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+    .scenario-block summary {
+      padding: 12px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #f8faff;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      user-select: none;
+    }
+    .scenario-block summary::-webkit-details-marker { display: none; }
+    .scenario-block summary::before {
+      content: '▶';
+      font-size: 10px;
+      color: #2C4A7C;
+      flex-shrink: 0;
+      transition: transform 0.2s;
+    }
+    .scenario-block[open] summary::before { transform: rotate(90deg); }
+    .trigger-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: #e8edf5;
+      color: #2C4A7C;
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+    .steps-wrap { padding: 12px 16px; }
+    .step-item {
+      border-left: 3px solid #2C4A7C;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+      background: #fafbfc;
+      border-radius: 0 6px 6px 0;
+    }
+    .step-item:last-child { margin-bottom: 0; }
+    .step-item-header { display: flex; align-items: center; gap: 8px; }
+    .step-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: #2C4A7C;
+    }
+    .step-timing {
+      font-size: 11px;
+      color: #888;
+      background: #f0f0f0;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .step-edit-btn {
+      margin-left: auto;
+      font-size: 11px;
+      padding: 2px 10px;
+      border: 1px solid #2C4A7C;
+      background: #fff;
+      color: #2C4A7C;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .step-edit-btn:hover { background: #eef2ff; }
+    .step-content {
+      margin-top: 8px;
+      font-size: 13px;
+      color: #333;
+      line-height: 1.8;
+    }
+    .step-editor { margin-top: 8px; }
+    .step-textarea {
+      width: 100%; min-height: 100px; padding: 10px; border: 1.5px solid #2C4A7C;
+      border-radius: 6px; font-size: 13px; font-family: inherit; resize: vertical;
+      line-height: 1.7; box-sizing: border-box;
+    }
+    .step-editor-actions { display: flex; gap: 8px; margin-top: 6px; }
+    .btn-save-step {
+      padding: 6px 16px; background: #2C4A7C; color: #fff;
+      border: none; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .btn-save-step:hover { background: #1e3560; }
+    .btn-cancel-step {
+      padding: 6px 12px; background: #f0f0f0; color: #555;
+      border: none; border-radius: 6px; font-size: 12px; cursor: pointer;
+    }
+
+    /* 集計 */
+    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .stat-card { background: #fafafa; border: 1px solid #eee; border-radius: 10px; padding: 14px 8px; text-align: center; }
+    .stat-num { font-size: 26px; font-weight: 700; }
+    .stat-label { font-size: 12px; color: #666; margin-top: 4px; }
+    @media (max-width: 480px) { .stat-grid { grid-template-columns: repeat(2, 1fr); } }
+    /* 次回予約 */
+    .appt-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+    .appt-input {
+      padding: 8px 10px; border: 1.5px solid #dce5f5;
+      border-radius: 6px; font-size: 14px; font-family: inherit;
+    }
+    .appt-input:focus { outline: none; border-color: #2C4A7C; }
+    .btn-appt-save {
+      padding: 8px 18px; background: #2C4A7C; color: #fff;
+      border: none; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .btn-appt-save:hover { background: #1e3560; }
+    .btn-appt-clear {
+      padding: 8px 12px; background: #f5f5f5; color: #888;
+      border: none; border-radius: 6px; font-size: 12px; cursor: pointer;
+    }
+    .appt-note { font-size: 11px; color: #888; margin-top: 4px; }
+
+    /* リマインダーシナリオ */
+    .reminder-block summary { background: #f5f0ff; }
+    .reminder-badge { background: #ede0ff; color: #6d28d9; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>{{SHOP_NAME}} ダッシュボード</h1>
+    <p>LINE管理画面</p>
+  </header>
+
+  <div class="container">
+
+    <!-- ブックマーク注意 -->
+    <div style="background:#fff8e1;border:1.5px solid #ffcc02;border-radius:10px;padding:14px 18px;margin-bottom:20px;font-size:13px;color:#7a5800;display:flex;gap:10px;align-items:flex-start">
+      <span style="font-size:18px;flex-shrink:0">⚠️</span>
+      <div>
+        <strong>このページのURLをブックマークに保存してください</strong><br>
+        このURLは再発行できません。紛失した場合、ダッシュボードへのアクセスが失われます。<br>
+        今すぐブラウザのブックマークに追加してください。
+      </div>
+    </div>
+
+    <!-- LP URL（設定時のみ表示） -->
+    {{LP_URL_SECTION}}
+
+    <!-- 集計 -->
+    <div class="section">
+      <div class="section-title">登録と予約の状況</div>
+      <div class="stat-grid" id="dietSummary"><div style="color:#888;font-size:13px;">読み込み中...</div></div>
+    </div>
+
+    <!-- QRコード -->
+    <div class="section">
+      <div class="section-title">QRコード</div>
+      <div class="qr-grid">
+        <div class="qr-card">
+          <h3>LP（チラシ・店頭POP用）</h3>
+          <p>読み込むとLPが開きます<br>LPのボタンからLINE登録すると7日間の配信が始まります</p>
+          {{LP_QR_BLOCK}}
+        </div>
+        <div class="qr-card">
+          <h3>LINE友だち追加（直接）</h3>
+          <p>院内で直接LINE登録してもらう用<br>登録すると7日間の配信が始まります</p>
+          {{CHECKIN_QR_BLOCK}}
+        </div>
+      </div>
+    </div>
+
+    <!-- 顧客管理 -->
+    <div class="section">
+      <div class="section-title">顧客管理</div>
+      <div id="customerLoading" style="color:#888;font-size:13px;">読み込み中...</div>
+      <div id="customerError" style="display:none;color:#c62828;font-size:13px;"></div>
+      <div id="customerTableWrap" style="display:none;">
+        <div style="font-size:12px;color:#888;margin-bottom:12px;">名前を押すと、予約日を入れられます</div>
+        <div style="overflow-x:auto;">
+          <table class="customer-table">
+            <thead>
+              <tr>
+                <th></th>
+                <th>名前</th>
+                <th>7日間の配信</th>
+                <th>次回予約</th>
+                <th>登録日</th>
+              </tr>
+            </thead>
+            <tbody id="customerTbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="customerEmpty" style="display:none;color:#888;font-size:13px;">まだ顧客がいません</div>
+    </div>
+
+    <!-- ステップ配信 -->
+    <div class="section">
+      <div class="section-title">配信内容（7日間ステップ・予約リマインド）</div>
+      {{SCENARIOS_HTML}}
+    </div>
+
+  </div>
+
+  <!-- 詳細ドロワー -->
+  <div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+  <div class="drawer" id="drawer">
+    <div class="drawer-header">
+      <div id="drawerAvatar"></div>
+      <div>
+        <h2 id="drawerName"></h2>
+        <p id="drawerSub"></p>
+      </div>
+      <button class="drawer-close" onclick="closeDrawer()">✕</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </div>
+
+  <script>
+    const SLUG  = location.pathname.split('/')[1];
+    const TOKEN = location.pathname.split('/')[3];
+    let _cachedData = null;
+    let _currentFriendId = null;
+
+    function esc(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    // ── ドロワー開閉 ──────────────────────────────────────
+    function openDrawer(friendId) {
+      const json = _cachedData;
+      const f = json.friends.find(x => x.id === friendId);
+      const subs = (json.submissions || {})[friendId] || {};
+      if (!f) return;
+      _currentFriendId = friendId;
+
+      document.getElementById('drawerName').textContent = f.display_name;
+      document.getElementById('drawerSub').textContent = dietLabel(f).text;
+      const avatarEl = document.getElementById('drawerAvatar');
+      avatarEl.innerHTML = f.picture_url
+        ? `<img src="${f.picture_url}" style="width:44px;height:44px;border-radius:50%;object-fit:cover;">`
+        : `<div class="drawer-header-placeholder">👤</div>`;
+
+      let html = '';
+
+      // 次回予約
+      const apptVal = f.next_appointment || '';
+      // apptVal は "YYYY-MM-DD HH:MM" 形式 or "YYYY-MM-DD" or 日本語表記を想定
+      // 入力フォームには YYYY-MM-DD と HH:MM に分解してセット
+      let apptDatePart = '', apptTimePart = '';
+      if (apptVal) {
+        const m = apptVal.match(/^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/);
+        if (m) { apptDatePart = m[1] || ''; apptTimePart = m[2] || ''; }
+      }
+      html += `<div class="drawer-section">
+        <div class="drawer-section-title">次回予約</div>
+        <div class="appt-row">
+          <input type="date" class="appt-input" id="apptDateInput" value="${esc(apptDatePart)}">
+          <input type="time" class="appt-input" id="apptTimeInput" value="${esc(apptTimePart)}" placeholder="時間">
+          <button class="btn-appt-save" onclick="saveAppointment()">保存</button>
+          ${apptVal ? `<button class="btn-appt-clear" onclick="clearAppointment()">削除</button>` : ''}
+        </div>
+        <p class="appt-note">保存すると7日間の配信を止めて、3日前・当日にLINEでリマインドを自動送信します</p>
+      </div>`;
+
+      document.getElementById('drawerBody').innerHTML = html;
+      document.getElementById('drawerOverlay').classList.add('open');
+      document.getElementById('drawer').classList.add('open');
+    }
+
+    function closeDrawer() {
+      document.getElementById('drawerOverlay').classList.remove('open');
+      document.getElementById('drawer').classList.remove('open');
+      _currentFriendId = null;
+    }
+
+    // ── 次回予約 ──────────────────────────────────────────
+    async function saveAppointment() {
+      const date = document.getElementById('apptDateInput')?.value || '';
+      const time = document.getElementById('apptTimeInput')?.value || '';
+      if (!date) return alert('日付を入力してください');
+      await _postAppointment(date, time);
+    }
+
+    async function clearAppointment() {
+      if (!confirm('予約日を削除してリマインドをキャンセルしますか？')) return;
+      await _postAppointment('', '');
+    }
+
+    async function _postAppointment(date, time) {
+      if (!_currentFriendId) return;
+      const btn = document.querySelector('.btn-appt-save');
+      if (btn) { btn.disabled = true; btn.textContent = '保存中...'; }
+      try {
+        const res = await fetch(`/${SLUG}/appointment/${_currentFriendId}/${TOKEN}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ appointment_date: date, appointment_time: time }),
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.detail || '保存に失敗しました');
+
+        // キャッシュ更新（表示用文字列を保持）
+        const stored = json.next_appointment || (date ? `${date}${time ? ' ' + time : ''}` : '');
+        const f = _cachedData.friends.find(x => x.id === _currentFriendId);
+        if (f) f.next_appointment = stored;
+        renderSummary();
+
+        _refreshTable();
+        alert(date ? `次回予約を設定しました。3日前と当日にリマインドを送信します。` : '予約日を削除しました');
+        closeDrawer();
+      } catch (e) {
+        alert(e.message || '保存に失敗しました');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '保存'; }
+      }
+    }
+
+    // ── シナリオステップ編集 ─────────────────────────────
+    // ── リマインダーステップ編集 ─────────────────────────
+    function editReminderStep(btn) {
+      const stepId = btn.dataset.stepId;
+      const content = btn.dataset.content;
+      document.getElementById(`step-content-${stepId}`).style.display = 'none';
+      document.getElementById(`step-editor-${stepId}`).style.display = 'block';
+      const ta = document.getElementById(`step-ta-${stepId}`);
+      if (ta) ta.value = content;
+      btn.style.display = 'none';
+    }
+
+    async function saveReminderStep(reminderId, stepId) {
+      const ta = document.getElementById(`step-ta-${stepId}`);
+      const content = ta ? ta.value.trim() : '';
+      if (!content) return;
+      const btn = document.querySelector(`#step-editor-${stepId} .btn-save-step`);
+      if (btn) { btn.disabled = true; btn.textContent = '保存中...'; }
+      try {
+        const res = await fetch(`/${SLUG}/reminder-step/${TOKEN}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reminder_id: reminderId, step_id: stepId, message_content: content }),
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.detail || '保存に失敗しました');
+        const contentEl = document.getElementById(`step-content-${stepId}`);
+        contentEl.innerHTML = content.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+        cancelEdit(stepId);
+        alert('保存しました');
+      } catch (e) {
+        alert(e.message || '保存に失敗しました');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '保存'; }
+      }
+    }
+
+    function editStep(btn) {
+      const scenarioId = btn.dataset.scenarioId;
+      const stepId = btn.dataset.stepId;
+      const content = btn.dataset.content;
+      document.getElementById(`step-content-${stepId}`).style.display = 'none';
+      const editor = document.getElementById(`step-editor-${stepId}`);
+      editor.style.display = 'block';
+      const ta = document.getElementById(`step-ta-${stepId}`);
+      if (ta) ta.value = content;
+      btn.style.display = 'none';
+    }
+
+    function cancelEdit(stepId) {
+      document.getElementById(`step-content-${stepId}`).style.display = 'block';
+      document.getElementById(`step-editor-${stepId}`).style.display = 'none';
+      const item = document.querySelector(`[data-step-id="${stepId}"] .step-edit-btn`);
+      if (item) item.style.display = 'inline-block';
+    }
+
+    async function saveStep(scenarioId, stepId) {
+      const ta = document.getElementById(`step-ta-${stepId}`);
+      const content = ta ? ta.value.trim() : '';
+      if (!content) return;
+      const btn = document.querySelector(`#step-editor-${stepId} .btn-save-step`);
+      if (btn) { btn.disabled = true; btn.textContent = '保存中...'; }
+      try {
+        const res = await fetch(`/${SLUG}/scenario-step/${TOKEN}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ scenario_id: scenarioId, step_id: stepId, message_content: content }),
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.detail || '保存に失敗しました');
+
+        // 表示を更新
+        const contentEl = document.getElementById(`step-content-${stepId}`);
+        contentEl.innerHTML = content.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+        // data-content属性も更新
+        const editBtn = document.querySelector(`[data-step-id="${stepId}"].step-edit-btn`);
+        if (editBtn) editBtn.dataset.content = content;
+
+        cancelEdit(stepId);
+        alert('保存しました');
+      } catch (e) {
+        alert(e.message || '保存に失敗しました');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '保存'; }
+      }
+    }
+
+    // ── 7日間の状況 ──────────────────────────────────────
+    function dietLabel(f) {
+      if (f.is_following === false) return {key: 'blocked', text: 'ブロック', cls: 'badge-none'};
+      if (f.next_appointment) return {key: 'reserved', text: '予約済み', cls: 'badge-has'};
+      if (f.diet_status === 'completed') return {key: 'completed', text: '7日間 完了', cls: 'badge-count'};
+      if (f.diet_status === 'active') return {key: 'active', text: `${Math.max(1, f.diet_day || 0)}日目まで受信`, cls: 'badge-count'};
+      return {key: 'none', text: '配信なし', cls: 'badge-none'};
+    }
+    function renderSummary() {
+      const fs = (_cachedData && _cachedData.friends) || [];
+      const c = {active: 0, completed: 0, reserved: 0, blocked: 0};
+      for (const f of fs) { const k = dietLabel(f).key; if (k in c) c[k]++; }
+      const ym = new Date().toISOString().slice(0, 7);
+      const thisMonth = fs.filter(f => (f.created_at || '').slice(0, 7) === ym).length;
+      const items = [['LINE登録（累計）', fs.length], ['今月の登録', thisMonth], ['7日間 配信中', c.active],
+                     ['7日間 完了', c.completed], ['予約済み', c.reserved], ['ブロック', c.blocked]];
+      document.getElementById('dietSummary').innerHTML = items.map(([l, v]) =>
+        `<div class="stat-card"><div class="stat-num">${v}</div><div class="stat-label">${l}</div></div>`).join('');
+    }
+
+    // ── 顧客テーブル ──────────────────────────────────────
+    function _refreshTable() {
+      if (!_cachedData) return;
+      const _customers = _cachedData.friends || [];
+      const subs = _cachedData.submissions || {};
+      const tbody = document.getElementById('customerTbody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+      for (const f of _customers) {
+        const date = f.created_at ? f.created_at.slice(0, 10) : '-';
+        const appt = f.next_appointment ? `<span class="badge-has">${f.next_appointment}</span>` : `<span class="badge-none">未設定</span>`;
+        const avatar = f.picture_url
+          ? `<img class="customer-avatar" src="${f.picture_url}" alt="">`
+          : `<span class="customer-avatar-placeholder">👤</span>`;
+        tbody.insertAdjacentHTML('beforeend', `
+          <tr onclick="openDrawer('${esc(f.id)}')">
+            <td>${avatar}</td>
+            <td style="font-weight:600">${esc(f.display_name)}</td>
+            <td><span class="${dietLabel(f).cls}">${esc(dietLabel(f).text)}</span></td>
+            <td>${appt}</td>
+            <td style="color:#888;font-size:12px">${date}</td>
+          </tr>
+        `);
+      }
+    }
+
+    async function loadCustomers() {
+      try {
+        const res = await fetch(`/${SLUG}/customers/${TOKEN}`);
+        if (!res.ok) throw new Error('取得失敗');
+        const json = await res.json();
+        _cachedData = json;
+        renderSummary();
+
+        document.getElementById('customerLoading').style.display = 'none';
+        if ((json.friends || []).length === 0) {
+          document.getElementById('customerEmpty').style.display = 'block';
+          return;
+        }
+        document.getElementById('customerTableWrap').style.display = 'block';
+        _refreshTable();
+      } catch (e) {
+        document.getElementById('customerLoading').style.display = 'none';
+        document.getElementById('dietSummary').innerHTML = '';
+        const el = document.getElementById('customerError');
+        el.textContent = '顧客情報を取得できませんでした';
+        el.style.display = 'block';
+      }
+    }
+
+    loadCustomers();
+  </script>
+
+</body>
+</html>

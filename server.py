@@ -35,6 +35,7 @@ FORM_DIET_IMAGE_PATH = _BASE / "lp" / "form_diet_image.html"
 LINE_HEARING_PATH = _BASE / "lp" / "line_hearing.html"
 LINE_SETUP_PATH = _BASE / "lp" / "line_setup.html"
 DASHBOARD_PATH  = _BASE / "lp" / "dashboard.html"
+DASHBOARD_DIET_PATH = Path(__file__).parent / "lp" / "dashboard_diet.html"
 PHOTOS_DIR = _BASE / "tmp" / "photos"
 OUTPUT_DIR = _BASE / "tmp" / "output"
 HEARING_DIR = _BASE / "tmp" / "hearings"
@@ -1273,7 +1274,8 @@ async def get_dashboard(slug: str, token: str):
 
     # シナリオステップ取得（このクライアントのIDのみ）
     scenarios_html = ""
-    scenario_ids = data.get("_scenario_ids", [])
+    is_diet = data.get("_lp_type") == "diet_image"
+    scenario_ids = [data["_scenario_id"]] if is_diet and data.get("_scenario_id") else data.get("_scenario_ids", [])
     if harness_key_val and scenario_ids:
         try:
             for sid in scenario_ids:
@@ -1414,6 +1416,9 @@ async def get_dashboard(slug: str, token: str):
     # QRコードURL
     lp_qr_url      = data.get("_qr_url", "")
     checkin_qr_url = data.get("_checkin_qr_url", "")
+    if is_diet:  # ダイエット：LP用QRと友だち追加QR（来院チェックインは使わない）
+        lp_qr_url      = data.get("_lp_url", "")
+        checkin_qr_url = data.get("line_add_url", "")
     lp_url         = data.get("_lp_url", "")
     shop_name      = data.get("shop_name", "")
 
@@ -1438,7 +1443,7 @@ async def get_dashboard(slug: str, token: str):
     else:
         lp_url_section = ""
 
-    html = DASHBOARD_PATH.read_text(encoding="utf-8")
+    html = (DASHBOARD_DIET_PATH if is_diet else DASHBOARD_PATH).read_text(encoding="utf-8")
     html = html.replace("{{SHOP_NAME}}", shop_name)
     html = html.replace("{{LP_URL_SECTION}}", lp_url_section)
     html = html.replace("{{LP_QR_BLOCK}}", _qr_block(lp_qr_img, lp_qr_url, "qr_lp.png"))
@@ -1486,6 +1491,7 @@ async def get_customers(slug: str, token: str):
                     "checkin_count": _meta(f).get("checkin_count", 0),
                     "next_appointment": _meta(f).get("next_appointment", ""),
                     "created_at": f.get("createdAt") or f.get("created_at") or "",
+                    "is_following": bool(f.get("isFollowing", f.get("is_following", True))),
                 }
                 for f in items
                 if (f.get("lineUserId") or f.get("line_user_id")) not in login_subs
@@ -1517,6 +1523,16 @@ async def get_customers(slug: str, token: str):
                     }
         except Exception:
             pass
+
+    # ダイエット：7日間ステップの進み具合（line-harness と共有のD1から）
+    if data.get("_lp_type") == "diet_image" and data.get("_scenario_id") and friends:
+        rows = _d1q("SELECT friend_id, current_step_order, status FROM friend_scenarios WHERE scenario_id = ?",
+                    [data["_scenario_id"]])
+        prog = {r["friend_id"]: r for r in rows}
+        for fr in friends:
+            r = prog.get(fr["id"])
+            fr["diet_status"] = r["status"] if r else ""
+            fr["diet_day"] = (int(r["current_step_order"] or 0) + 1) // 2 if r else 0  # 1日=テキスト＋動画の2通
 
     return {"friends": friends, "submissions": submissions}
 
@@ -1583,6 +1599,8 @@ async def set_appointment(slug: str, friend_id: str, token: str, request: Reques
                     save_hearing(slug, data)
             except Exception:
                 pass
+    if data.get("_lp_type") == "diet_image" and data.get("_scenario_id") and next_appointment_display:
+        checkin_scenario_ids = [*checkin_scenario_ids, data["_scenario_id"]]  # 予約済みなので7日間の案内は止める
     for sid in checkin_scenario_ids:
         try:
             httpx.delete(
