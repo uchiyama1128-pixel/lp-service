@@ -271,12 +271,12 @@
       <div class="qr-grid">
         <div class="qr-card">
           <h3>LP（チラシ・店頭POP用）</h3>
-          <p>読み込むとLPが開きます<br>LPのボタンからLINE登録すると7日間の配信が始まります</p>
+          <p>読み込むとLPが開きます<br>LPのボタンからLINE登録すると7日間ステップの配信が始まります</p>
           {{LP_QR_BLOCK}}
         </div>
         <div class="qr-card">
           <h3>LINE友だち追加（直接）</h3>
-          <p>院内で直接LINE登録してもらう用<br>登録すると7日間の配信が始まります</p>
+          <p>院内で直接LINE登録してもらう用<br>登録すると7日間ステップの配信が始まります</p>
           {{CHECKIN_QR_BLOCK}}
         </div>
       </div>
@@ -295,7 +295,7 @@
               <tr>
                 <th></th>
                 <th>名前</th>
-                <th>7日間の配信</th>
+                <th>7日間ステップ</th>
                 <th>次回予約</th>
                 <th>登録日</th>
               </tr>
@@ -373,7 +373,7 @@
           <button class="btn-appt-save" onclick="saveAppointment()">保存</button>
           ${apptVal ? `<button class="btn-appt-clear" onclick="clearAppointment()">削除</button>` : ''}
         </div>
-        <p class="appt-note">保存すると7日間の配信を止めて、3日前・当日にLINEでリマインドを自動送信します</p>
+        <p class="appt-note">保存すると7日間ステップの配信を止めて、3日前・当日にLINEでリマインドを自動送信します</p>
       </div>`;
 
       document.getElementById('drawerBody').innerHTML = html;
@@ -520,7 +520,7 @@
     function dietLabel(f) {
       if (f.is_following === false) return {key: 'blocked', text: 'ブロック', cls: 'badge-none'};
       if (f.next_appointment) return {key: 'reserved', text: '予約済み', cls: 'badge-has'};
-      if (f.diet_status === 'completed') return {key: 'completed', text: '7日間 完了', cls: 'badge-count'};
+      if (f.diet_status === 'completed') return {key: 'completed', text: '7日間ステップ 完了', cls: 'badge-count'};
       if (f.diet_status === 'active') return {key: 'active', text: `${Math.max(1, f.diet_day || 0)}日目まで受信`, cls: 'badge-count'};
       return {key: 'none', text: '配信なし', cls: 'badge-none'};
     }
@@ -530,8 +530,8 @@
       for (const f of fs) { const k = dietLabel(f).key; if (k in c) c[k]++; }
       const ym = new Date().toISOString().slice(0, 7);
       const thisMonth = fs.filter(f => (f.created_at || '').slice(0, 7) === ym).length;
-      const items = [['LINE登録（累計）', fs.length], ['今月の登録', thisMonth], ['7日間 配信中', c.active],
-                     ['7日間 完了', c.completed], ['予約済み', c.reserved], ['ブロック', c.blocked]];
+      const items = [['LINE登録（累計）', fs.length], ['今月の登録', thisMonth], ['7日間ステップ 配信中', c.active],
+                     ['7日間ステップ 完了', c.completed], ['予約済み', c.reserved], ['ブロック', c.blocked]];
       document.getElementById('dietSummary').innerHTML = items.map(([l, v]) =>
         `<div class="stat-card"><div class="stat-num">${v}</div><div class="stat-label">${l}</div></div>`).join('');
     }
