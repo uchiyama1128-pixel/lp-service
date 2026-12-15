@@ -91,8 +91,8 @@
         <input type="text" id="station" name="station" maxlength="10" required placeholder="例：栄駅">
       </div>
       <div>
-        <label class="title" for="walk_min">駅から徒歩（分）<span class="req">必須</span></label>
-        <input type="number" id="walk_min" name="walk_min" min="1" max="60" required placeholder="5">
+        <label class="title" for="walk_min">駅から徒歩（分）<span class="opt">任意</span></label>
+        <input type="number" id="walk_min" name="walk_min" min="1" max="60" placeholder="5">
       </div>
     </div>
     <div class="field">
@@ -270,7 +270,7 @@ form.addEventListener('submit', async (e) => {
     url_slug: form.url_slug.value.trim(),
     address: form.address.value.trim(),
     station: form.station.value.trim(),
-    walk_min: Number(form.walk_min.value),
+    walk_min: form.walk_min.value ? Number(form.walk_min.value) : "",
     hours: form.hours.value.trim(),
     holidays: form.holidays.value.trim(),
     parking: form.parking.value.trim(),

@@ -534,7 +534,7 @@ async def diet_image_generate(hearing: str = Form(...), owner_photo: UploadFile 
         h: dict = json.loads(hearing)
     except json.JSONDecodeError:
         raise HTTPException(status_code=400, detail="hearing のJSONが不正です")
-    required = ["shop_name", "url_slug", "address", "station", "walk_min", "hours", "holidays",
+    required = ["shop_name", "url_slug", "address", "station", "hours", "holidays",
                 "parking", "owner_name", "owner_gender", "license", "years", "line_account"]
     missing = [k for k in required if not str(h.get(k, "")).strip()]
     if missing:

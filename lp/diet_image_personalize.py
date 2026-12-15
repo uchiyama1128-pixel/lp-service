@@ -160,7 +160,9 @@ def personalize_11(h: dict, photo: Image.Image) -> Image.Image:
     # 1〜2行目「{院名}は、」「{駅}から徒歩{n}分の小さな整体院です。」
     _fill_rows(im, (140, 612, 760, 660), sample_x=764)
     _fill_rows(im, (100, 660, 760, 708), sample_x=764)
-    line2 = f"{h['station']}から徒歩{h['walk_min']}分の小さな整体院です。"
+    walk = str(h.get('walk_min') or '').strip()
+    line2 = (f"{h['station']}から徒歩{walk}分の小さな整体院です。" if walk
+             else f"{h['station']}近くの小さな整体院です。")
     size = _fit([(line2, "bold")], 740 - 152, 34, 22)
     _draw_parts(im, [(f"{h['shop_name']}は、", "bold", BLACK)], size, 152, 652)
     _draw_parts(im, [(line2, "bold", BLACK)], size, 152, 700)
